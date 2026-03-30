@@ -1,0 +1,4829 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Trimon v1</title>
+  <style>
+    :root {
+      --bg: #f0d7ae;
+      --panel: rgba(24, 33, 46, 0.94);
+      --panel-soft: rgba(33, 46, 63, 0.92);
+      --ink: #f9f4db;
+      --muted: #c3d0da;
+      --gold: #f5c76b;
+      --red: #cb5640;
+      --green: #75b064;
+      --blue: #4e89c7;
+      --shadow: rgba(0, 0, 0, 0.35);
+      --border: #132031;
+      --accent: #ed6657;
+      --accent-2: #2e2020;
+      --ui-gap: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top, rgba(255, 247, 225, 0.55), transparent 40%),
+        linear-gradient(180deg, #95cfd7 0%, #d8e8b7 36%, #ebcfa1 100%);
+      color: var(--ink);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom);
+    }
+
+    #app {
+      width: min(100vw, 720px);
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto auto;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 24, 34, 0.75);
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 20px var(--shadow);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .topbar strong {
+      color: var(--ink);
+    }
+
+    .mini-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 10px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 28%),
+        #294057;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .screen-wrap {
+      position: relative;
+      border: 4px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 28%),
+        #1b2f43;
+      box-shadow: 0 18px 34px var(--shadow);
+      aspect-ratio: 4 / 3;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background: #213447;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 3px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 8px 20px var(--shadow);
+    }
+
+    #dialogueBox {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      padding: 12px 14px;
+      display: none;
+      z-index: 4;
+    }
+
+    #dialogueSpeaker {
+      display: inline-block;
+      margin-bottom: 6px;
+      color: var(--gold);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+
+    #dialogueText {
+      color: var(--ink);
+      line-height: 1.35;
+      min-height: 44px;
+      font-size: 15px;
+      white-space: pre-line;
+    }
+
+    #dialogueHint {
+      margin-top: 8px;
+      color: var(--muted);
+      text-align: right;
+      font-size: 12px;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(8, 13, 21, 0.56);
+      z-index: 5;
+    }
+
+    .overlay-card {
+      width: min(100%, 520px);
+      max-height: 100%;
+      overflow: auto;
+      padding: 18px;
+      background: rgba(13, 21, 31, 0.96);
+      border: 3px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 16px 34px var(--shadow);
+    }
+
+    .overlay-card h1,
+    .overlay-card h2,
+    .overlay-card h3,
+    .overlay-card p {
+      margin-top: 0;
+    }
+
+    .overlay-card h1 {
+      margin-bottom: 12px;
+      color: var(--gold);
+      font-size: 26px;
+      letter-spacing: 0.04em;
+    }
+
+    .overlay-card h2 {
+      margin-bottom: 10px;
+      color: var(--ink);
+      font-size: 22px;
+    }
+
+    .overlay-card p {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .button-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .button-grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 26%),
+        #365470;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    button.secondary {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 26%),
+        #243142;
+      color: var(--muted);
+    }
+
+    button.good {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 26%),
+        #4b7a4a;
+    }
+
+    button.warn {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 26%),
+        #83403a;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .choice-card {
+      background: rgba(43, 60, 81, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .choice-card h3 {
+      margin: 10px 0 6px;
+      font-size: 18px;
+      color: var(--ink);
+    }
+
+    .choice-card p {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .pixel-avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 35%),
+        var(--avatar-bg, #4a607b);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pixel-avatar::before {
+      content: "";
+      width: 26px;
+      height: 18px;
+      background: var(--avatar-hair, #241616);
+      border-radius: 16px 16px 10px 10px;
+      position: absolute;
+      top: 10px;
+    }
+
+    .pixel-avatar::after {
+      content: "";
+      width: 18px;
+      height: 22px;
+      background: var(--avatar-coat, #d45747);
+      border-radius: 6px;
+      position: absolute;
+      bottom: 10px;
+      box-shadow:
+        -9px 3px 0 -5px var(--avatar-legs, #10151d),
+        9px 3px 0 -5px var(--avatar-legs, #10151d);
+    }
+
+    #choicePanel {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: none;
+      z-index: 4;
+      padding: 12px;
+    }
+
+    #choiceTitle {
+      color: var(--gold);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    #choiceButtons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 20px);
+      background: rgba(10, 18, 28, 0.94);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: var(--ink);
+      font-size: 14px;
+      box-shadow: 0 10px 22px var(--shadow);
+      display: none;
+      z-index: 6;
+    }
+
+    .party-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .party-slot {
+      min-height: 88px;
+      padding: 8px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+      background: rgba(15, 24, 34, 0.82);
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 8px 18px var(--shadow);
+    }
+
+    .party-slot.active {
+      outline: 3px solid var(--gold);
+    }
+
+    .party-slot h4 {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .party-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .hp-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e95c4f, #f4c85d 45%, #7cc168);
+      width: 0;
+    }
+
+    .slot-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+    }
+
+    .slot-actions button {
+      padding: 8px 6px;
+      font-size: 12px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .dpad {
+      justify-self: start;
+      display: grid;
+      grid-template-columns: repeat(3, 62px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 6px;
+    }
+
+    .dpad button,
+    .actions button {
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      min-width: 52px;
+      min-height: 52px;
+    }
+
+    .dpad .empty {
+      visibility: hidden;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 70px);
+      gap: 8px;
+      justify-self: end;
+    }
+
+    .actions .wide {
+      grid-column: span 2;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+
+    .tag {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .move-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .move-chip {
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .type-psychic { background-color: rgba(180, 96, 207, 0.24); }
+    .type-electric { background-color: rgba(230, 196, 74, 0.24); }
+    .type-iron { background-color: rgba(146, 160, 181, 0.24); }
+    .type-flying { background-color: rgba(120, 190, 225, 0.24); }
+    .type-dragon { background-color: rgba(93, 138, 255, 0.24); }
+    .type-crystal { background-color: rgba(134, 230, 237, 0.24); }
+
+    .footer-note {
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+      padding-bottom: 4px;
+    }
+
+    @media (max-width: 720px) {
+      #app {
+        width: 100vw;
+      }
+
+      .topbar {
+        font-size: 12px;
+      }
+
+      .party-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="topbar">
+      <div><strong id="locationLabel">Starter Home</strong></div>
+      <div>Money: <strong id="moneyLabel">0</strong></div>
+      <div>Hint: <strong id="hintLabel">Choose New Game</strong></div>
+      <button id="musicToggle" class="mini-btn" type="button" aria-label="Toggle music">Music: Off</button>
+    </div>
+
+    <div class="screen-wrap">
+      <canvas id="game" width="320" height="240" aria-label="Trimon game screen"></canvas>
+
+      <div id="toast"></div>
+
+      <div id="dialogueBox" class="panel">
+        <div id="dialogueSpeaker"></div>
+        <div id="dialogueText"></div>
+        <div id="dialogueHint">Tap A, press A, press Z, or tap the panel to continue</div>
+      </div>
+
+      <div id="choicePanel" class="panel">
+        <div id="choiceTitle"></div>
+        <div id="choiceButtons"></div>
+      </div>
+
+      <div id="overlay">
+        <div class="overlay-card" id="overlayCard"></div>
+      </div>
+    </div>
+
+    <div class="party-strip" id="partyStrip"></div>
+
+    <div class="controls">
+      <div class="dpad panel">
+        <button class="empty" tabindex="-1"></button>
+        <button data-hold="up" aria-label="Move up">▲</button>
+        <button class="empty" tabindex="-1"></button>
+        <button data-hold="left" aria-label="Move left">◀</button>
+        <button data-action="interact" aria-label="Talk or confirm">A</button>
+        <button data-hold="right" aria-label="Move right">▶</button>
+        <button class="empty" tabindex="-1"></button>
+        <button data-hold="down" aria-label="Move down">▼</button>
+        <button class="empty" tabindex="-1"></button>
+      </div>
+
+      <div class="actions panel">
+        <button data-action="search" aria-label="Search or special action">B</button>
+        <button data-action="menu" aria-label="Open menu">Menu</button>
+        <button class="wide" data-action="confirm" aria-label="Continue dialogue">Confirm</button>
+      </div>
+    </div>
+
+    <div class="footer-note">Version 1 is fully self-contained. Open this file in a mobile browser to play.</div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SAVE_KEY = "trimon-v1-save";
+      const TILE = 16;
+      const VIEW_W = 20;
+      const VIEW_H = 15;
+      const DIRS = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
+      };
+
+      const MUSIC_PATTERNS = {
+        title: {
+          tempo: 98,
+          lead: [76, null, 79, 83, 79, null, 74, 79, 83, null, 86, 83, 79, null, 74, 79],
+          harmony: [64, null, 67, 71, 67, null, 62, 67, 71, null, 74, 71, 67, null, 62, 67],
+          arp: [88, 91, 95, 91, 86, 89, 93, 89, 88, 91, 95, 91, 86, 89, 93, 89],
+          bass: [52, null, 52, null, 55, null, 55, null, 48, null, 48, null, 55, null, 55, null],
+          kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+          snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+          hat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        world: {
+          tempo: 114,
+          lead: [71, null, 74, 76, 79, 76, 74, null, 71, null, 74, 78, 79, 78, 76, 74],
+          harmony: [59, null, 62, 64, 67, 64, 62, null, 59, null, 62, 66, 67, 66, 64, 62],
+          arp: [83, 86, 90, 86, 81, 86, 90, 86, 83, 86, 91, 86, 81, 86, 90, 86],
+          bass: [47, null, null, 47, 50, null, null, 50, 43, null, null, 43, 50, null, null, 50],
+          kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+          snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+          hat: [1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0]
+        },
+        battle: {
+          tempo: 140,
+          lead: [79, 82, 84, 86, 84, 82, 79, 77, 79, 82, 84, 87, 84, 82, 79, 75],
+          harmony: [67, null, 72, null, 72, null, 67, null, 67, null, 72, null, 72, null, 67, null],
+          arp: [91, 94, 98, 94, 91, 94, 98, 94, 89, 93, 96, 93, 89, 93, 96, 93],
+          bass: [43, null, 43, null, 46, null, 46, null, 41, null, 41, null, 46, null, 46, null],
+          kick: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1],
+          snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+          hat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        }
+      };
+
+      const TYPE_COLORS = {
+        psychic: "#b56ae3",
+        electric: "#e9cf55",
+        iron: "#a6b2c5",
+        flying: "#7dc3ec",
+        dragon: "#648cff",
+        crystal: "#8de8f3",
+        normal: "#d2d6de",
+        water: "#66b7ff",
+        fire: "#ff8f59",
+        grass: "#86d96d",
+        ice: "#b6f2ff"
+      };
+
+      const BADGE_DEFS = [
+        {
+          flag: "electricBadge",
+          name: "Electric Badge",
+          shortName: "Volt",
+          description: "Boosts every electric-type on your team by 3 HP.",
+          accent: "#ffd84f",
+          bonusType: "electric",
+          hpBonus: 3
+        },
+        {
+          flag: "psychicBadge",
+          name: "Psychic Badge",
+          shortName: "Mind",
+          description: "Boosts every psychic-type on your team by 3 HP.",
+          accent: "#c68cff",
+          bonusType: "psychic",
+          hpBonus: 3
+        }
+      ];
+
+      const ROTOR_FORM_DEFS = {
+        wash: {
+          id: "wash",
+          name: "Wash Form",
+          extraType: "water",
+          moveId: "hydroPump",
+          applianceLabel: "Washer Core",
+          palette: ["#4aa9d8", "#d7f3ff", "#8fd8ff"]
+        },
+        blade: {
+          id: "blade",
+          name: "Blade Form",
+          extraType: "grass",
+          moveId: "razorLeaf",
+          applianceLabel: "Vacuum Core",
+          palette: ["#7ecf5f", "#e9ffd8", "#d2f57b"]
+        },
+        frost: {
+          id: "frost",
+          name: "Frost Form",
+          extraType: "ice",
+          moveId: "blizzard",
+          applianceLabel: "Fridge Core",
+          palette: ["#9de5ff", "#effbff", "#d7f5ff"]
+        }
+      };
+
+      const SHINY_WILD_ODDS = 1 / 128;
+
+      const SHINY_PALETTES = {
+        yamon: ["#2f353d", "#cfd7dd", "#d04e49"],
+        yameg: ["#374048", "#d9e1e6", "#d85751"],
+        megaYameg: ["#48525d", "#eff5f8", "#e06b64"],
+        rotor: ["#ef6360", "#f6f2ef", "#ffd880"],
+        electore: ["#ff7370", "#fcf7f3", "#ffe49c"],
+        stormer: ["#74c66a", "#f0bb71", "#f7f0db"],
+        stormfly: ["#6dcf6f", "#f4c779", "#fbf6df"],
+        megaStormfly: ["#88df88", "#ffd389", "#fff8ea"],
+        sparker: ["#f7de58", "#222733", "#f5efcf"],
+        sparktic: ["#ffe868", "#2b3442", "#fbf5d8"]
+      };
+
+      const CHARACTERS = [
+        { id: "riven", name: "Riven", title: "Red-Black Runner", bg: "#5e2b2e", hair: "#1c1518", coat: "#d04f45", legs: "#151820" },
+        { id: "nova", name: "Nova", title: "Neon Street Scout", bg: "#25435a", hair: "#1c2230", coat: "#4fb8ba", legs: "#111820" },
+        { id: "sable", name: "Sable", title: "Midnight Courier", bg: "#43365d", hair: "#211929", coat: "#8164db", legs: "#11141c" },
+        { id: "ember", name: "Ember", title: "Sunset Rider", bg: "#655040", hair: "#3d2716", coat: "#e49f4f", legs: "#211610" },
+        { id: "jade", name: "Jade", title: "Skyline Skater", bg: "#395850", hair: "#16261f", coat: "#6ab86d", legs: "#131a18" }
+      ];
+
+      const MOVES = {
+        psyshot: {
+          id: "psyshot",
+          name: "Psyshot",
+          type: "psychic",
+          baseDamage: 4,
+          description: "A focused psychic burst. Gains +1 or +2 power every two levels."
+        },
+        shock: {
+          id: "shock",
+          name: "Shock",
+          type: "electric",
+          baseDamage: 2,
+          description: "A fast electric jolt."
+        },
+        charge: {
+          id: "charge",
+          name: "Charge",
+          type: "electric",
+          baseDamage: 20,
+          description: "A surging burst of current."
+        },
+        thunderbolt: {
+          id: "thunderbolt",
+          name: "Thunderbolt",
+          type: "electric",
+          baseDamage: 40,
+          description: "An overwhelming bolt of lightning."
+        },
+        dragonClaw: {
+          id: "dragonClaw",
+          name: "Dragon Claw",
+          type: "dragon",
+          baseDamage: 3,
+          description: "A close-range dragon strike."
+        },
+        dragonBreath: {
+          id: "dragonBreath",
+          name: "Dragon Breath",
+          type: "dragon",
+          baseDamage: 5,
+          description: "A heavy dragon blast."
+        },
+        dragonTail: {
+          id: "dragonTail",
+          name: "Dragon Tail",
+          type: "dragon",
+          baseDamage: 7,
+          description: "A tail sweep charged with draconic force."
+        },
+        dragonPulse: {
+          id: "dragonPulse",
+          name: "Dragon Pulse",
+          type: "dragon",
+          baseDamage: 8,
+          description: "A focused dragon wave that hits with steady force."
+        },
+        ironTail: {
+          id: "ironTail",
+          name: "Iron Tail",
+          type: "iron",
+          baseDamage: 6,
+          description: "A heavy iron-charged tail strike."
+        },
+        ironHead: {
+          id: "ironHead",
+          name: "Iron Head",
+          type: "iron",
+          baseDamage: 8,
+          description: "A solid iron-powered head strike."
+        },
+        thunderShock: {
+          id: "thunderShock",
+          name: "Thunder Shock",
+          type: "electric",
+          baseDamage: 4,
+          statusEffect: "paralyzed",
+          statusChance: 0.1,
+          statusTurnsMin: 2,
+          statusTurnsMax: 3,
+          description: "A crackling bolt with a 10% chance to paralyze for 2-3 turns."
+        },
+        hydroPump: {
+          id: "hydroPump",
+          name: "Hydro Pump",
+          type: "water",
+          baseDamage: 9,
+          description: "A heavy rush of water from Rotor's wash form."
+        },
+        razorLeaf: {
+          id: "razorLeaf",
+          name: "Razor Leaf",
+          type: "grass",
+          baseDamage: 7,
+          description: "Sharp spinning leaves from Rotor's blade form."
+        },
+        blizzard: {
+          id: "blizzard",
+          name: "Blizzard",
+          type: "ice",
+          baseDamage: 9,
+          description: "A freezing burst from Rotor's frost form."
+        },
+        trickRoom: {
+          id: "trickRoom",
+          name: "Trick Room",
+          type: "psychic",
+          baseDamage: 0,
+          effect: "trickRoom",
+          description: "If the user has the disadvantage, it flips the matchup in its favor. Otherwise it weakens the user's attacks."
+        },
+        tailWhip: {
+          id: "tailWhip",
+          name: "Tail Whip",
+          type: "normal",
+          baseDamage: 0,
+          effect: "lowerDefense",
+          description: "Lowers the opponent's defense."
+        },
+        electricTerrain: {
+          id: "electricTerrain",
+          name: "Electric Terrain",
+          type: "electric",
+          baseDamage: 0,
+          effect: "electricTerrain",
+          description: "Boosts electric attacks by 1.5x for 5 turns."
+        },
+        diamondMist: {
+          id: "diamondMist",
+          name: "Diamond Mist",
+          type: "crystal",
+          minDamage: 12,
+          maxDamage: 14,
+          description: "A crystal storm with custom type rules."
+        }
+      };
+
+      const SPECIES = {
+        yamon: {
+          id: "yamon",
+          name: "Yamon",
+          types: ["psychic", "electric", "iron"],
+          baseHpLevel1: 6,
+          palette: ["#5a4b72", "#d7d5f4", "#efe36a"],
+          role: "Weird starter",
+          startingMoves: ["psyshot", "shock"],
+          learnset: { 10: ["trickRoom"] },
+          evolution: { to: "yameg", level: 12 }
+        },
+        rotor: {
+          id: "rotor",
+          name: "Rotor",
+          types: ["electric", "flying"],
+          baseHpLevel1: 3,
+          palette: ["#f0d84b", "#586a8d", "#d2f2ff"],
+          role: "Cool starter",
+          startingMoves: ["charge", "thunderbolt"],
+          learnset: {},
+          evolution: { to: "electore", level: null }
+        },
+        electore: {
+          id: "electore",
+          name: "Electore",
+          types: ["electric", "flying"],
+          baseHpLevel1: 8,
+          palette: ["#ffe06d", "#6688b8", "#effbff"],
+          role: "Rotor evolution",
+          startingMoves: ["charge", "electricTerrain", "thunderbolt"],
+          learnset: {}
+        },
+        stormer: {
+          id: "stormer",
+          name: "Stormer",
+          types: ["dragon", "iron"],
+          baseHpLevel1: 6,
+          palette: ["#5f79f0", "#efcf68", "#cfe1ff"],
+          role: "Cool starter",
+          startingMoves: ["dragonClaw", "dragonBreath"],
+          learnset: { 7: ["dragonTail"], 8: ["ironTail"], 15: ["dragonPulse"], 16: ["ironHead"] },
+          evolution: { to: "stormfly", level: 14 }
+        },
+        stormfly: {
+          id: "stormfly",
+          name: "Stormfly",
+          types: ["dragon", "electric"],
+          baseHpLevel1: 6,
+          palette: ["#4f6ee2", "#90d8ff", "#f2dd75"],
+          role: "Stormer evolution",
+          startingMoves: ["dragonClaw", "dragonBreath", "dragonTail", "ironTail"],
+          learnset: { 16: ["ironHead"] }
+        },
+        megaStormfly: {
+          id: "megaStormfly",
+          name: "Mega Stormfly",
+          types: ["dragon", "electric", "crystal"],
+          baseHpLevel1: 17,
+          palette: ["#7ee4ff", "#6d82ff", "#faf4d0"],
+          role: "Mega evolution",
+          startingMoves: ["dragonClaw", "dragonBreath", "dragonTail", "diamondMist"],
+          learnset: {}
+        },
+        sparker: {
+          id: "sparker",
+          name: "Sparker",
+          types: ["electric"],
+          baseHpLevel1: 5,
+          palette: ["#f3c84e", "#253246", "#edf8ff"],
+          role: "Tall grass wild",
+          startingMoves: ["tailWhip", "shock", "thunderbolt"],
+          learnset: {},
+          evolution: { to: "sparktic", level: null }
+        },
+        sparktic: {
+          id: "sparktic",
+          name: "Sparktic",
+          types: ["electric"],
+          baseHpLevel1: 8,
+          palette: ["#ffe97a", "#3c4e69", "#f4fbff"],
+          role: "Sparker evolution",
+          startingMoves: ["tailWhip", "shock", "thunderbolt", "electricTerrain"],
+          learnset: {}
+        },
+        yameg: {
+          id: "yameg",
+          name: "Yameg",
+          types: ["psychic", "electric", "iron"],
+          baseHpLevel1: 9,
+          palette: ["#8a7ec2", "#e6e2ff", "#f1d35d"],
+          role: "Yamon evolution",
+          startingMoves: ["psyshot", "shock", "trickRoom"],
+          learnset: {}
+        },
+        megaYameg: {
+          id: "megaYameg",
+          name: "Mega Yameg",
+          types: ["psychic", "electric", "iron"],
+          baseHpLevel1: 14,
+          palette: ["#b1a7ea", "#f3f0ff", "#f6dc72"],
+          role: "Mega evolution",
+          startingMoves: ["psyshot", "shock"],
+          learnset: {}
+        }
+      };
+
+      const TYPE_RULES = {
+        electric: {
+          strongAgainst: ["flying", "water"],
+          weakAgainst: ["electric", "dragon"]
+        },
+        dragon: {
+          strongAgainst: ["dragon"],
+          weakAgainst: []
+        },
+        psychic: {
+          strongAgainst: [],
+          weakAgainst: ["iron"]
+        },
+        water: {
+          strongAgainst: ["fire"],
+          weakAgainst: ["water", "grass", "electric"]
+        },
+        fire: {
+          strongAgainst: ["grass", "ice"],
+          weakAgainst: ["water", "fire"]
+        },
+        grass: {
+          strongAgainst: ["water"],
+          weakAgainst: ["fire", "grass", "flying"]
+        },
+        ice: {
+          strongAgainst: ["dragon", "flying", "grass"],
+          weakAgainst: ["fire", "water", "ice", "iron"]
+        },
+        crystal: {
+          strongAgainst: ["water", "fire", "electric"],
+          weakAgainst: ["iron"]
+        },
+        iron: {
+          strongAgainst: ["crystal"],
+          weakAgainst: ["electric"]
+        },
+        flying: {
+          strongAgainst: [],
+          weakAgainst: ["electric"]
+        },
+        normal: {
+          strongAgainst: [],
+          weakAgainst: []
+        }
+      };
+
+      const ITEM_DEFS = {
+        trimonBall: { id: "trimonBall", name: "Trimon Ball", price: 20, kind: "capture" },
+        greatTrimonBall: { id: "greatTrimonBall", name: "GTB", price: 40, kind: "capture", locked: true },
+        potion: { id: "potion", name: "Potion", price: 10, kind: "heal", amount: 10 },
+        superPotion: { id: "superPotion", name: "Super Potion", price: 40, kind: "heal", amount: 30, locked: true },
+        thunderManual: { id: "thunderManual", name: "Thunder Shock Manual", price: 0, kind: "teach", moveId: "thunderShock", reusable: true },
+        electricStone: { id: "electricStone", name: "Electric Stone", price: 100, kind: "special", stoneType: "electric" },
+        psychicStone: { id: "psychicStone", name: "Psychic Stone", price: 100, kind: "special", stoneType: "psychic" },
+        keyStone: { id: "keyStone", name: "Key Stone", price: 0, kind: "special" },
+        stormflyStone: { id: "stormflyStone", name: "Stormflynite", price: 0, kind: "special" },
+        yammegnite: { id: "yammegnite", name: "Yammegnite", price: 0, kind: "special" }
+      };
+
+      const MAPS = {
+        house: {
+          name: "Starter Home",
+          musicHint: "Home",
+          grid: [
+            "WWWWWWWWWW",
+            "W........W",
+            "W..bb....W",
+            "W........W",
+            "W....t...W",
+            "W........W",
+            "W....d...W",
+            "WWWWWWWWWW"
+          ],
+          portals: [
+            { x: 5, y: 6, to: "town", toX: 5, toY: 14 }
+          ],
+          npcs: [
+            {
+              id: "mom",
+              x: 2,
+              y: 4,
+              name: "Guardian",
+              color: "#d98c6b",
+              dialogue: [
+                { speaker: "Guardian", text: "Professor Vale is waiting at the lab. Pick a partner before you leave town." }
+              ]
+            }
+          ]
+        },
+        lab: {
+          name: "Vale Lab",
+          musicHint: "Lab",
+          grid: [
+            "WWWWWWWWWWWW",
+            "W...tt.....W",
+            "W..........W",
+            "W..c.cc.c..W",
+            "W..........W",
+            "W....p.....W",
+            "W.....d....W",
+            "WWWWWWWWWWWW"
+          ],
+          portals: [
+            { x: 6, y: 6, to: "town", toX: 12, toY: 11 }
+          ],
+          npcs: [
+            {
+              id: "prof",
+              x: 5,
+              y: 5,
+              name: "Professor Vale",
+              color: "#f1e6bb",
+              interact(gameState) {
+                if (!gameState.flags.starterChosen) {
+                  openDialogue([
+                    { speaker: "Professor Vale", text: "Welcome. Every journey starts with one Trimon at Level 5." },
+                    { speaker: "Professor Vale", text: "Choose the partner that feels right. You can keep up to six, and anything beyond that goes to the PC at the TC." }
+                  ], showStarterChoice);
+                  return true;
+                }
+                openDialogue([
+                  { speaker: "Professor Vale", text: "Your Trimon can evolve later. If the game says one can evolve, check that Trimon's info panel when you're ready." }
+                ]);
+                return true;
+              }
+            }
+          ]
+        },
+        town: {
+          name: "Harbor Start",
+          musicHint: "Town",
+          grid: [
+            "##############################",
+            "#............\"\"\"\"\"\"\"....r...#",
+            "#.....#####..\"\"\"\"\"\"\"........#",
+            "#.....#...#....\"\"\"\".........#",
+            "#.....#...#................##",
+            "#.....#####................##",
+            "#.....................#####.#",
+            "#.............######..#...#.#",
+            "#...#####.....#....#..#...#.#",
+            "#...#...#.....#....#..#####.#",
+            "#...#...#.....#....#........#",
+            "#...#####.....######....m...#",
+            "#.................d.........#",
+            "#....h......................#",
+            "#....d....::::::....c.......#",
+            "#.........::::::......o.....#",
+            "#======..........=====......#",
+            "#~~~~~===...*....=====......#",
+            "#~~~~~~~==========~~~~......#",
+            "##############################"
+          ],
+          portals: [
+            { x: 5, y: 14, to: "house", toX: 5, toY: 5 },
+            { x: 18, y: 12, to: "lab", toX: 6, toY: 5 },
+            { x: 22, y: 15, to: "forest", toX: 3, toY: 11 }
+          ],
+          npcs: [
+            {
+              id: "guide",
+              x: 9,
+              y: 15,
+              name: "Route Guide",
+              color: "#88c5e0",
+              dialogue: [
+                { speaker: "Route Guide", text: "Wild Trimon hide in tall grass. Tap A to talk or interact, and use B over special sand or rock to search for rare finds." },
+                { speaker: "Route Guide", text: "Tap a party slot to summon that Trimon outside battle. Tap the info button to inspect it and evolve it later." }
+              ]
+            },
+            {
+              id: "trainerMilo",
+              x: 18,
+              y: 2,
+              name: "Scout Milo",
+              color: "#d2e08b",
+              trainer: true,
+              reward: 60,
+              defeatedFlag: "trainerMiloDefeated",
+              party: [
+                { species: "sparker", level: 5 }
+              ],
+              intro: [
+                { speaker: "Scout Milo", text: "You made it to the route. Let's see what your partner can do." }
+              ],
+              outro: [
+                { speaker: "Scout Milo", text: "You win this one. Prize money's yours." }
+              ]
+            }
+          ]
+        },
+        forest: {
+          name: "Mossroot Forest",
+          musicHint: "Forest",
+          grid: [
+            "########################",
+            "#\"\"\".....#....\"\"\"\"..k..#",
+            "#\"##.....#....\"\"\"\".....#",
+            "#..#.....#............##",
+            "#..:.....#######.......#",
+            "#..:...........#.......#",
+            "#..:....\"\"\"....#.......#",
+            "#..:....\"\"\"............#",
+            "#..:...................#",
+            "#..:....######.........#",
+            "#......................#",
+            "#..o.............g.....#",
+            "########################"
+          ],
+          portals: [
+            { x: 3, y: 11, to: "town", toX: 21, toY: 14 },
+            { x: 20, y: 1, to: "cave", toX: 20, toY: 11, requiresFlag: "electricBadge", blockedText: "The cave ahead only opens after you win the electric gym." }
+          ],
+          npcs: [
+            {
+              id: "gymLeaderVolt",
+              x: 18,
+              y: 11,
+              name: "Leader Volt",
+              color: "#f0cf47",
+              trainer: true,
+              reward: 140,
+              lossPenalty: 20,
+              badgeReward: "electricBadge",
+              defeatedFlag: "gymLeaderVoltDefeated",
+              party: [
+                { species: "sparktic", level: 7 },
+                { species: "yamon", level: 7 }
+              ],
+              intro: [
+                { speaker: "Leader Volt", text: "You made it through Mossroot Forest. Show me your best in an electric gym battle." }
+              ],
+              outro: [
+                { speaker: "Leader Volt", text: "Strong work. Take the Electric Badge and keep pushing forward." }
+              ]
+            }
+          ]
+        },
+        cave: {
+          name: "Iron Echo Cave",
+          musicHint: "Cave",
+          grid: [
+            "########################",
+            "#d....r......#....r...##",
+            "#.....####...#.........#",
+            "#.....#..#.............#",
+            "#..r..#..#......r......#",
+            "#.....#.............r..#",
+            "#..............####....#",
+            "#......................#",
+            "#........r.............#",
+            "#..............#.......#",
+            "#..r...........#....d..#",
+            "#......................#",
+            "########################"
+          ],
+          portals: [
+            { x: 1, y: 1, to: "forest", toX: 20, toY: 2 },
+            { x: 20, y: 10, to: "trail", toX: 1, toY: 10 }
+          ],
+          npcs: [
+            {
+              id: "minerFlint",
+              x: 5,
+              y: 7,
+              dir: "right",
+              sight: 6,
+              name: "Miner Flint",
+              color: "#d1a86f",
+              trainer: true,
+              reward: 90,
+              party: [
+                { species: "sparker", level: 6 },
+                { species: "stormer", level: 6 }
+              ],
+              intro: [
+                { speaker: "Miner Flint", text: "You made it into Iron Echo Cave. Let's see how your Trimon handle a tunnel battle." }
+              ],
+              outro: [
+                { speaker: "Miner Flint", text: "Solid battling. Keep checking the cave rocks for rare finds." }
+              ]
+            },
+            {
+              id: "camperLuna",
+              x: 18,
+              y: 8,
+              dir: "left",
+              sight: 6,
+              name: "Camper Luna",
+              color: "#8fb4df",
+              trainer: true,
+              reward: 110,
+              party: [
+                { species: "yamon", level: 7 },
+                { species: "sparktic", level: 7 }
+              ],
+              intro: [
+                { speaker: "Camper Luna", text: "If you step into my line of sight in a cave, that means battle time." }
+              ],
+              outro: [
+                { speaker: "Camper Luna", text: "You read the cave better than I did." }
+              ]
+            }
+          ]
+        },
+        trail: {
+          name: "Quartz Trail",
+          musicHint: "Trail",
+          grid: [
+            "############################",
+            "#......................#####",
+            "#..\"\"\"....r....*..........d#",
+            "#..\"\"\"...................###",
+            "#......######..............#",
+            "#......#....#....r.........#",
+            "#..*...#....#..............#",
+            "#......#....#....\"\"\".......#",
+            "#...r..######....\"\"\".......#",
+            "#..........................#",
+            "#d....r.....*.........r....#",
+            "############################"
+          ],
+          portals: [
+            { x: 1, y: 10, to: "cave", toX: 19, toY: 10 },
+            { x: 26, y: 2, to: "psychicGym", toX: 6, toY: 6 }
+          ],
+          npcs: [
+            {
+              id: "trailScholar",
+              x: 17,
+              y: 9,
+              name: "Trail Scholar",
+              color: "#c7d2f0",
+              dialogue: [
+                { speaker: "Trail Scholar", text: "This trail is full of rare rock and dirt patches. Special dirt and rocks can still hide Key Stones or Stormflynite." }
+              ]
+            }
+          ]
+        },
+        psychicGym: {
+          name: "Mind Loom Gym",
+          musicHint: "Gym",
+          grid: [
+            "WWWWWWWWWWWW",
+            "W....tt....W",
+            "W..........W",
+            "W...bbbb...W",
+            "W..........W",
+            "W.....p....W",
+            "W.....d....W",
+            "WWWWWWWWWWWW"
+          ],
+          portals: [
+            { x: 6, y: 6, to: "trail", toX: 25, toY: 2 }
+          ],
+          npcs: [
+            {
+              id: "gymLeaderMira",
+              x: 5,
+              y: 5,
+              name: "Leader Mira",
+              color: "#c68cff",
+              trainer: true,
+              reward: 180,
+              lossPenalty: 30,
+              badgeReward: "psychicBadge",
+              party: [
+                { species: "yamon", level: 11 },
+                { species: "yameg", level: 13 }
+              ],
+              intro: [
+                { speaker: "Leader Mira", text: "You crossed Quartz Trail. Now show me how you handle a psychic gym battle." }
+              ],
+              outro: [
+                { speaker: "Leader Mira", text: "You held your focus. Take the Psychic Badge and keep going." }
+              ]
+            }
+          ]
+        },
+        stoneTown: {
+          name: "Stonegate Town",
+          musicHint: "Town",
+          grid: [
+            "############################",
+            "#....#####.......#####.....#",
+            "#....#...#.......#...#.....#",
+            "#....#...#..:::::#...#.....#",
+            "#....#####..:::::#####..r..#",
+            "#..........................#",
+            "#..c...................m...#",
+            "#..d...................d...#",
+            "#..........................#",
+            "#....\"\"\"\"\"......*..........#",
+            "#...\"\"\"\"\"\"......r..........#",
+            "#..........................#",
+            "#..........#####...........#",
+            "#..........#...#...........#",
+            "#..........#...#...........#",
+            "#..........#####...........#",
+            "#..d..r....................#",
+            "############################"
+          ],
+          portals: [
+            { x: 3, y: 16, to: "trail", toX: 24, toY: 2 }
+          ],
+          npcs: [
+            {
+              id: "stoneMerchant",
+              x: 11,
+              y: 4,
+              name: "Stone Seller",
+              color: "#f3d989",
+              dialogue: [
+                { speaker: "Stone Seller", text: "Stonegate Town's Trimon Mart stocks Electric and Psychic Stones for 100 each." }
+              ]
+            },
+            {
+              id: "badgeFan",
+              x: 18,
+              y: 11,
+              name: "Badge Fan",
+              color: "#9ed4f0",
+              dialogue: [
+                { speaker: "Badge Fan", text: "Only trainers who clear the Mind Loom Gym usually make it this far." }
+              ]
+            }
+          ]
+        }
+      };
+
+      const refs = {
+        canvas: document.getElementById("game"),
+        overlay: document.getElementById("overlay"),
+        overlayCard: document.getElementById("overlayCard"),
+        musicToggle: document.getElementById("musicToggle"),
+        dialogueBox: document.getElementById("dialogueBox"),
+        dialogueSpeaker: document.getElementById("dialogueSpeaker"),
+        dialogueText: document.getElementById("dialogueText"),
+        choicePanel: document.getElementById("choicePanel"),
+        choiceTitle: document.getElementById("choiceTitle"),
+        choiceButtons: document.getElementById("choiceButtons"),
+        toast: document.getElementById("toast"),
+        moneyLabel: document.getElementById("moneyLabel"),
+        locationLabel: document.getElementById("locationLabel"),
+        hintLabel: document.getElementById("hintLabel"),
+        partyStrip: document.getElementById("partyStrip")
+      };
+
+      const ctx = refs.canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      let game = null;
+      let dialogueState = null;
+      let choiceState = null;
+      let overlayLocked = false;
+      let overlayMode = null;
+      let trainerApproach = null;
+      let toastTimer = 0;
+      let pressedDirections = [];
+      let moveCooldown = 0;
+      let previousTimestamp = 0;
+      let digitBuffer = "";
+      let digitBufferTimer = 0;
+      let visualEffect = null;
+      let audioContextRef = null;
+      let musicMasterGain = null;
+      let musicState = {
+        unlocked: false,
+        muted: false,
+        mode: "title",
+        nextNoteTime: 0,
+        step: 0
+      };
+
+      const baseMapGrids = {};
+      Object.keys(MAPS).forEach((key) => {
+        baseMapGrids[key] = MAPS[key].grid.map((row) => row.split(""));
+      });
+
+      function makeNpcRuntime(npc) {
+        const trainerFlag = npc.trainer ? (npc.defeatedFlag || `${npc.id}Defeated`) : null;
+        return {
+          id: npc.id,
+          x: npc.x,
+          y: npc.y,
+          dir: npc.dir || "down",
+          sight: npc.sight || 0,
+          name: npc.name,
+          color: npc.color,
+          trainer: !!npc.trainer,
+          reward: npc.reward || 0,
+          lossPenalty: npc.lossPenalty ?? null,
+          badgeReward: npc.badgeReward || null,
+          defeatedFlag: trainerFlag,
+          party: npc.party || [],
+          dialogue: npc.dialogue || [],
+          intro: npc.intro || [],
+          outro: npc.outro || [],
+          interact: npc.interact || null
+        };
+      }
+
+      function buildMapRuntime() {
+        const runtime = {};
+        Object.keys(MAPS).forEach((name) => {
+          runtime[name] = {
+            grid: cloneGrid(baseMapGrids[name]),
+            npcs: MAPS[name].npcs.map(makeNpcRuntime)
+          };
+        });
+        return runtime;
+      }
+
+      function cloneGrid(grid) {
+        return grid.map((row) => row.slice());
+      }
+
+      function createNewGame() {
+        return {
+          scene: "title",
+          player: {
+            x: 5,
+            y: 5,
+            dir: "down",
+            map: "house",
+            characterId: null,
+            name: null
+          },
+          mapRuntime: buildMapRuntime(),
+          party: [],
+          storage: [],
+          inventory: {
+            trimonBall: 5,
+            potion: 3,
+            greatTrimonBall: 0,
+            superPotion: 0,
+            thunderManual: 0,
+            electricStone: 0,
+            psychicStone: 0,
+            keyStone: 0,
+            stormflyStone: 0,
+            yammegnite: 0
+          },
+          money: 100,
+          flags: {
+            starterChosen: false,
+            introSeen: false,
+            trainerMiloDefeated: false,
+            gymLeaderVoltDefeated: false,
+            gymLeaderMiraDefeated: false,
+            electricBadge: false,
+            psychicBadge: false,
+            firstHealUsed: false,
+            firstShopVisit: false
+          },
+          partyOrderCounter: 0,
+          summonedSlot: null,
+          ridingSlot: null,
+          messageQueue: [],
+          battle: null,
+          pendingLevelUps: [],
+          pendingEvolutionNotice: false,
+          gymCount: 0,
+          defeatCount: 0
+        };
+      }
+
+      function saveGame() {
+        if (!game || !game.player.characterId) {
+          return;
+        }
+        const saveBlob = JSON.stringify(game);
+        localStorage.setItem(SAVE_KEY, saveBlob);
+      }
+
+      function loadGame() {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          return null;
+        }
+        try {
+          const loaded = JSON.parse(raw);
+          loaded.mapRuntime = buildMapRuntime();
+          if (loaded.mapMutations) {
+            Object.entries(loaded.mapMutations).forEach(([mapName, changes]) => {
+              Object.entries(changes).forEach(([key, value]) => {
+                const [x, y] = key.split(",").map(Number);
+                if (loaded.mapRuntime[mapName] && loaded.mapRuntime[mapName].grid[y] && loaded.mapRuntime[mapName].grid[y][x] !== undefined) {
+                  loaded.mapRuntime[mapName].grid[y][x] = value;
+                }
+              });
+            });
+          }
+          loaded.pendingLevelUps = loaded.pendingLevelUps || [];
+          loaded.messageQueue = loaded.messageQueue || [];
+          loaded.battle = null;
+          trainerApproach = null;
+          loaded.pendingEvolutionNotice = !!loaded.pendingEvolutionNotice;
+          loaded.ridingSlot = loaded.ridingSlot ?? null;
+          loaded.defeatCount = loaded.defeatCount || 0;
+          loaded.inventory = loaded.inventory || {};
+          loaded.inventory.trimonBall = loaded.inventory.trimonBall || 0;
+          loaded.inventory.potion = loaded.inventory.potion || 0;
+          loaded.inventory.greatTrimonBall = loaded.inventory.greatTrimonBall || 0;
+          loaded.inventory.superPotion = loaded.inventory.superPotion || 0;
+          loaded.inventory.thunderManual = loaded.inventory.thunderManual || 0;
+          loaded.inventory.electricStone = loaded.inventory.electricStone || 0;
+          loaded.inventory.psychicStone = loaded.inventory.psychicStone || 0;
+          loaded.inventory.keyStone = loaded.inventory.keyStone || 0;
+          loaded.inventory.stormflyStone = loaded.inventory.stormflyStone || 0;
+          loaded.inventory.yammegnite = loaded.inventory.yammegnite || 0;
+          ["staronite", "stormflynite", "stormflyKnight", "stormslite", "stormslight"].forEach((legacyKey) => {
+            if (loaded.inventory[legacyKey]) {
+              loaded.inventory.stormflyStone += loaded.inventory[legacyKey];
+              delete loaded.inventory[legacyKey];
+            }
+          });
+          const speciesIdMap = {
+            yammeg: "yameg",
+            megaYammeg: "megaYameg"
+          };
+          [...(loaded.party || []), ...(loaded.storage || [])].forEach((trimon) => {
+            if (speciesIdMap[trimon.speciesId]) {
+              trimon.speciesId = speciesIdMap[trimon.speciesId];
+              trimon.nickname = SPECIES[trimon.speciesId].name;
+            }
+            if (speciesIdMap[trimon.megaBaseSpecies]) {
+              trimon.megaBaseSpecies = speciesIdMap[trimon.megaBaseSpecies];
+            }
+          });
+          if (loaded.flags && loaded.flags.electricBadge) {
+            loaded.inventory.thunderManual = Math.max(1, loaded.inventory.thunderManual);
+          }
+          if (typeof loaded.money !== "number" || Number.isNaN(loaded.money) || loaded.money < 100) {
+            loaded.money = 100;
+          }
+          if (loaded.flags && BADGE_DEFS.some((badge) => loaded.flags[badge.flag])) {
+            loaded.party.forEach((trimon) => {
+              const baseMax = SPECIES[trimon.speciesId].baseHpLevel1 + trimon.level - 1;
+              const boostedMax = baseMax + getBadgeHpBonusForSpecies(trimon.speciesId, loaded.flags) + (trimon.shiny ? 2 : 0);
+              const diff = boostedMax - (trimon.maxHp || baseMax);
+              trimon.maxHp = boostedMax;
+              trimon.currentHp = Math.max(0, Math.min(boostedMax, (trimon.currentHp || boostedMax) + diff));
+            });
+          }
+          [...(loaded.party || []), ...(loaded.storage || [])].forEach((trimon) => {
+            trimon.reserveMoves = trimon.reserveMoves || [];
+            trimon.status = trimon.status || null;
+            trimon.statusTurns = trimon.statusTurns || 0;
+            trimon.form = trimon.form || null;
+            trimon.shiny = !!trimon.shiny;
+            refreshEvolutionAvailability(trimon);
+          });
+          loaded.pendingEvolutionNotice = (loaded.party || []).some((trimon) => trimon.canEvolve);
+          return loaded;
+        } catch (error) {
+          console.error(error);
+          return null;
+        }
+      }
+
+      function snapshotMutations() {
+        const mutations = {};
+        Object.keys(MAPS).forEach((mapName) => {
+          const base = baseMapGrids[mapName];
+          const current = game.mapRuntime[mapName].grid;
+          const diff = {};
+          for (let y = 0; y < current.length; y += 1) {
+            for (let x = 0; x < current[y].length; x += 1) {
+              if (current[y][x] !== base[y][x]) {
+                diff[`${x},${y}`] = current[y][x];
+              }
+            }
+          }
+          if (Object.keys(diff).length) {
+            mutations[mapName] = diff;
+          }
+        });
+        game.mapMutations = mutations;
+      }
+
+      function getShinyHpBonus(trimon) {
+        return trimon && trimon.shiny ? 2 : 0;
+      }
+
+      function getShinyDamageBonus(trimon) {
+        return trimon && trimon.shiny ? 1 : 0;
+      }
+
+      function getTrimonDisplayName(trimon) {
+        if (!trimon) {
+          return "";
+        }
+        return `${trimon.shiny ? "Shiny " : ""}${trimon.nickname}`;
+      }
+
+      function getBadgeHpBonusForSpecies(speciesId, flags = game && game.flags) {
+        const species = SPECIES[speciesId];
+        if (!species || !flags) {
+          return 0;
+        }
+        return BADGE_DEFS.reduce((total, badge) => {
+          if (!badge.bonusType || !badge.hpBonus || !flags[badge.flag]) {
+            return total;
+          }
+          return total + (species.types.includes(badge.bonusType) ? badge.hpBonus : 0);
+        }, 0);
+      }
+
+      function maxHpFor(speciesId, level, playerOwned = false) {
+        const species = SPECIES[speciesId];
+        const badgeBonus = playerOwned ? getBadgeHpBonusForSpecies(speciesId) : 0;
+        return species.baseHpLevel1 + level - 1 + badgeBonus;
+      }
+
+      function refreshTrimonHealth(trimon, playerOwned = false, fullyHeal = false) {
+        const previousMax = trimon.maxHp || maxHpFor(trimon.speciesId, trimon.level, playerOwned);
+        const nextMax = maxHpFor(trimon.speciesId, trimon.level, playerOwned) + getShinyHpBonus(trimon);
+        trimon.maxHp = nextMax;
+        if (fullyHeal) {
+          trimon.currentHp = nextMax;
+          return;
+        }
+        trimon.currentHp = Math.max(0, Math.min(nextMax, (trimon.currentHp ?? nextMax) + (nextMax - previousMax)));
+      }
+
+      function applyBadgeBonusesToTeam() {
+        game.party.forEach((trimon) => refreshTrimonHealth(trimon, true, false));
+        updatePartyStrip();
+      }
+
+      function buildMoveInstance(moveId, level) {
+        const move = MOVES[moveId];
+        const instance = {
+          id: move.id,
+          name: move.name,
+          type: move.type,
+          description: move.description,
+          baseDamage: move.baseDamage || 0,
+          minDamage: move.minDamage || null,
+          maxDamage: move.maxDamage || null,
+          effect: move.effect || null,
+          statusEffect: move.statusEffect || null,
+          statusChance: move.statusChance || 0,
+          statusTurnsMin: move.statusTurnsMin || 0,
+          statusTurnsMax: move.statusTurnsMax || 0,
+          bonusPower: 0
+        };
+        if (moveId === "psyshot") {
+          const steps = Math.max(0, Math.floor((level - 5) / 2));
+          for (let i = 0; i < steps; i += 1) {
+            instance.bonusPower += Math.random() < 0.5 ? 1 : 2;
+          }
+        }
+        return instance;
+      }
+
+      function getKnownMoves(trimon) {
+        return [...trimon.moves, ...(trimon.reserveMoves || [])];
+      }
+
+      function canUseRotorForms(trimon) {
+        return !!trimon && (trimon.speciesId === "rotor" || trimon.speciesId === "electore");
+      }
+
+      function getRotorFormData(trimon) {
+        return trimon && trimon.form ? ROTOR_FORM_DEFS[trimon.form] || null : null;
+      }
+
+      function getTrimonPalette(trimon) {
+        const form = getRotorFormData(trimon);
+        if (trimon && trimon.shiny) {
+          if (form) {
+            return SHINY_PALETTES[trimon.speciesId] || form.palette;
+          }
+          return SHINY_PALETTES[trimon.speciesId] || SPECIES[trimon.speciesId].palette;
+        }
+        return form ? form.palette : SPECIES[trimon.speciesId].palette;
+      }
+
+      function getTrimonFormName(trimon) {
+        const form = getRotorFormData(trimon);
+        return form ? form.name : "Base Form";
+      }
+
+      function hasLearnedMove(trimon, moveId) {
+        return getKnownMoves(trimon).some((move) => move.id === moveId);
+      }
+
+      function refreshEvolutionAvailability(trimon) {
+        if (!trimon || !SPECIES[trimon.speciesId]) {
+          return false;
+        }
+        const evolution = SPECIES[trimon.speciesId].evolution;
+        trimon.canEvolve = !!(evolution && evolution.level && trimon.level >= evolution.level);
+        return trimon.canEvolve;
+      }
+
+      function learnMoveForTrimon(trimon, moveId, level = trimon.level) {
+        if (hasLearnedMove(trimon, moveId)) {
+          return "known";
+        }
+        const instance = buildMoveInstance(moveId, level);
+        trimon.reserveMoves = trimon.reserveMoves || [];
+        if (trimon.moves.length < 4) {
+          trimon.moves.push(instance);
+          return "equipped";
+        }
+        trimon.reserveMoves.push(instance);
+        return "stored";
+      }
+
+      function createTrimon(speciesId, level, source, playerOwned = false) {
+        const species = SPECIES[speciesId];
+        const shiny = source === "wild" && Math.random() < SHINY_WILD_ODDS;
+        const maxHp = maxHpFor(speciesId, level, playerOwned) + (shiny ? 2 : 0);
+        const trimon = {
+          uuid: `${speciesId}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          speciesId,
+          nickname: species.name,
+          level,
+          currentHp: maxHp,
+          maxHp,
+          shiny,
+          defenseStage: 0,
+          status: null,
+          statusTurns: 0,
+          form: null,
+          moves: [],
+          reserveMoves: [],
+          xp: 0,
+          canEvolve: false,
+          source,
+          mega: false,
+          megaBaseSpecies: null,
+          caughtOrder: game ? game.partyOrderCounter : 0
+        };
+
+        species.startingMoves.forEach((moveId) => {
+          learnMoveForTrimon(trimon, moveId, level);
+        });
+
+        const learnEntries = Object.entries(species.learnset || {});
+        learnEntries.forEach(([levelKey, moves]) => {
+          const neededLevel = Number(levelKey);
+          if (level >= neededLevel) {
+            moves.forEach((moveId) => {
+              learnMoveForTrimon(trimon, moveId, level);
+            });
+          }
+        });
+
+        if (speciesId === "sparker" || speciesId === "sparktic") {
+          const thunderbolt = getKnownMoves(trimon).find((move) => move.id === "thunderbolt");
+          if (thunderbolt) {
+            thunderbolt.baseDamage = 5;
+            thunderbolt.description = "A lighter thunderbolt tuned for early battles.";
+          }
+        }
+
+        return trimon;
+      }
+
+      function applySpeciesUpgrade(trimon, nextSpeciesId, isMega = false, playerOwned = true) {
+        if (isMega && !trimon.megaBaseSpecies) {
+          trimon.megaBaseSpecies = trimon.speciesId;
+        }
+        trimon.speciesId = nextSpeciesId;
+        trimon.nickname = SPECIES[nextSpeciesId].name;
+        refreshTrimonHealth(trimon, playerOwned, false);
+        if (isMega) {
+          trimon.mega = true;
+        } else {
+          trimon.canEvolve = false;
+        }
+        const species = SPECIES[nextSpeciesId];
+        (species.startingMoves || []).forEach((moveId) => {
+          learnMoveForTrimon(trimon, moveId, trimon.level);
+        });
+      }
+
+      function getMegaConfig(trimon) {
+        if (!trimon || trimon.mega) {
+          return null;
+        }
+        if (trimon.speciesId === "stormfly") {
+          return { result: "megaStormfly", stone: "stormflyStone" };
+        }
+        if (trimon.speciesId === "yameg") {
+          return { result: "megaYameg", stone: "yammegnite" };
+        }
+        return null;
+      }
+
+      function hasMegaMaterials(config) {
+        return !!config && getInventoryCount("keyStone") > 0 && getInventoryCount(config.stone) > 0;
+      }
+
+      function getMegaMissingItems(config) {
+        if (!config) {
+          return [];
+        }
+        const missing = [];
+        if (getInventoryCount("keyStone") <= 0) {
+          missing.push(ITEM_DEFS.keyStone.name);
+        }
+        if (getInventoryCount(config.stone) <= 0) {
+          missing.push(ITEM_DEFS[config.stone].name);
+        }
+        return missing;
+      }
+
+      function getMegaMissingText(config) {
+        const missing = getMegaMissingItems(config);
+        if (!missing.length) {
+          return "";
+        }
+        return `Needs ${missing.join(" + ")}`;
+      }
+
+      function getInventoryCount(itemId) {
+        if (!game || !game.inventory) {
+          return 0;
+        }
+        const aliasMap = {
+          stormflyStone: ["stormflynite", "stormflyKnight", "stormslite", "stormslight", "staronite"],
+          keyStone: ["keystone"]
+        };
+        return [itemId, ...(aliasMap[itemId] || [])].reduce((total, key) => total + (game.inventory[key] || 0), 0);
+      }
+
+      function applyMegaBoosts(trimon) {
+        getKnownMoves(trimon).forEach((move) => {
+          if (move.baseDamage) {
+            move.baseDamage += 5;
+          }
+          if (move.minDamage) {
+            move.minDamage += 5;
+            move.maxDamage += 5;
+          }
+        });
+      }
+
+      function revertMega(trimon) {
+        if (!trimon || !trimon.mega || !trimon.megaBaseSpecies) {
+          return;
+        }
+        const baseSpeciesId = trimon.megaBaseSpecies;
+        trimon.speciesId = baseSpeciesId;
+        trimon.nickname = SPECIES[baseSpeciesId].name;
+        trimon.mega = false;
+        trimon.megaBaseSpecies = null;
+        refreshTrimonHealth(trimon, true, false);
+      }
+
+      function revertPartyMegas() {
+        game.party.forEach((trimon) => revertMega(trimon));
+        if (game.ridingSlot !== null && game.party[game.ridingSlot] && !canRideTrimon(game.party[game.ridingSlot])) {
+          game.ridingSlot = null;
+        }
+        updatePartyStrip();
+      }
+
+      function clearBattleState(trimon) {
+        if (!trimon) {
+          return;
+        }
+        trimon.defenseStage = 0;
+        trimon.status = null;
+        trimon.statusTurns = 0;
+      }
+
+      function xpNeeded(level) {
+        return 10 + level * 6;
+      }
+
+      function getTypeMultiplier(moveType, defenderTypes) {
+        if (moveType === "crystal") {
+          const typeSet = new Set(defenderTypes);
+          if (typeSet.has("fire") && typeSet.has("water")) {
+            return 2.5;
+          }
+        }
+        let multiplier = 1;
+        const rules = TYPE_RULES[moveType] || TYPE_RULES.normal;
+        defenderTypes.forEach((type) => {
+          if (rules.strongAgainst.includes(type)) {
+            multiplier *= 2;
+          }
+          if (rules.weakAgainst.includes(type)) {
+            multiplier *= 0.5;
+          }
+        });
+        return multiplier;
+      }
+
+      function getTypeAdvantageState(attacker, defender) {
+        const attackBest = Math.max(0, ...getTrimonTypes(attacker).map((type) => getTypeMultiplier(type, getTrimonTypes(defender))));
+        const defenseBest = Math.max(0, ...getTrimonTypes(defender).map((type) => getTypeMultiplier(type, getTrimonTypes(attacker))));
+        if (attackBest < defenseBest) {
+          return "disadvantage";
+        }
+        if (attackBest > defenseBest) {
+          return "advantage";
+        }
+        return "neutral";
+      }
+
+      function getBattleSide(attacker) {
+        return game.battle && game.party.includes(attacker) ? "player" : "foe";
+      }
+
+      function getTrimonTypes(trimon) {
+        const baseTypes = [...SPECIES[trimon.speciesId].types];
+        const form = getRotorFormData(trimon);
+        if (form && !baseTypes.includes(form.extraType)) {
+          baseTypes.push(form.extraType);
+        }
+        return baseTypes;
+      }
+
+      function maybeApplyMoveStatus(defender, move, events) {
+        if (!move.statusEffect || defender.currentHp <= 0 || defender.status) {
+          return;
+        }
+        if (Math.random() > move.statusChance) {
+          return;
+        }
+        defender.status = move.statusEffect;
+        defender.statusTurns = randomInt(move.statusTurnsMin, move.statusTurnsMax);
+        events.push({ speaker: "Battle", text: `${defender.nickname} was paralyzed for ${defender.statusTurns} turns.` });
+      }
+
+      function resolveTurnStatus(trimon) {
+        if (!trimon || trimon.status !== "paralyzed" || trimon.statusTurns <= 0) {
+          return null;
+        }
+        trimon.statusTurns -= 1;
+        const cleared = trimon.statusTurns <= 0;
+        if (cleared) {
+          trimon.status = null;
+          return `${trimon.nickname} is paralyzed and missed the turn. It shook the paralysis off afterward.`;
+        }
+        return `${trimon.nickname} is paralyzed and missed the turn.`;
+      }
+
+      function calculateDamage(attacker, defender, move, battle) {
+        let damage = move.baseDamage || 0;
+        if (move.id === "diamondMist") {
+          damage = randomInt(move.minDamage, move.maxDamage);
+        }
+        if (damage > 0 || move.minDamage) {
+          damage += getShinyDamageBonus(attacker);
+        }
+        if (move.id === "psyshot") {
+          damage += move.bonusPower || 0;
+        }
+        if (battle.terrainElectricTurns > 0 && move.type === "electric") {
+          damage = Math.round(damage * 1.5);
+        }
+        let multiplier = getTypeMultiplier(move.type, getTrimonTypes(defender));
+        const side = getBattleSide(attacker);
+        if (battle.trickRoomTurns > 0 && battle.trickRoomSide === side && multiplier < 1) {
+          multiplier = 2;
+        }
+        if (battle.trickRoomPenaltyTurns > 0 && battle.trickRoomPenaltySide === side) {
+          damage = Math.max(1, Math.round(damage * 0.75));
+        }
+        const defenseFactor = Math.max(0.2, 1 - (defender.defenseStage * 0.2));
+        const total = Math.max(1, Math.round(damage * multiplier * defenseFactor));
+        return { total, multiplier };
+      }
+
+      function getMoveLabel(move, attacker = null, defender = null, battle = null) {
+        if (move.id === "diamondMist") {
+          return `${move.name} ${move.minDamage}-${move.maxDamage}`;
+        }
+        if (attacker && defender && battle && !move.effect) {
+          const projected = calculateDamage(attacker, defender, move, battle);
+          return `${move.name} ${projected.total}`;
+        }
+        return `${move.name} ${move.baseDamage + (move.bonusPower || 0)}`;
+      }
+
+      function getFacingTile() {
+        const dir = DIRS[game.player.dir];
+        const map = game.mapRuntime[game.player.map].grid;
+        const x = game.player.x + dir.x;
+        const y = game.player.y + dir.y;
+        const row = map[y];
+        return {
+          x,
+          y,
+          char: row && row[x] !== undefined ? row[x] : null
+        };
+      }
+
+      function currentMap() {
+        return MAPS[game.player.map];
+      }
+
+      function runtimeMap() {
+        return game.mapRuntime[game.player.map];
+      }
+
+      function inDialogue() {
+        return !!dialogueState;
+      }
+
+      function inChoice() {
+        return !!choiceState;
+      }
+
+      function inBattle() {
+        return !!game.battle;
+      }
+
+      function showToast(text, duration = 2.2) {
+        refs.toast.textContent = text;
+        refs.toast.style.display = "block";
+        toastTimer = duration;
+      }
+
+      function hideToast() {
+        refs.toast.style.display = "none";
+      }
+
+      function playVisualEffect(effect) {
+        visualEffect = { ...effect, progress: 0, duration: effect.duration || 0.4 };
+      }
+
+      function playCaptureClick() {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) {
+          return;
+        }
+        if (!audioContextRef) {
+          audioContextRef = new AudioCtor();
+        }
+        const ctxAudio = audioContextRef;
+        if (ctxAudio.state === "suspended") {
+          ctxAudio.resume().catch(() => {});
+        }
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(960, now);
+        osc.frequency.exponentialRampToValueAtTime(540, now + 0.06);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      function scheduleFxOsc(now, type, startFreq, endFreq, peak, duration) {
+        const osc = audioContextRef.createOscillator();
+        const gain = audioContextRef.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioContextRef.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playAttackSound(move) {
+        const ctxAudio = ensureAudioContext();
+        if (!ctxAudio) {
+          return;
+        }
+        const now = ctxAudio.currentTime;
+        if (move.effect === "lowerDefense") {
+          scheduleFxOsc(now, "triangle", 340, 160, 0.08, 0.12);
+          return;
+        }
+        if (move.effect === "electricTerrain") {
+          scheduleFxOsc(now, "square", 240, 720, 0.07, 0.18);
+          scheduleFxOsc(now + 0.03, "square", 360, 940, 0.06, 0.16);
+          return;
+        }
+        if (move.type === "electric") {
+          scheduleFxOsc(now, "square", 780, 220, 0.09, 0.16);
+          scheduleFxOsc(now + 0.02, "sawtooth", 640, 180, 0.05, 0.12);
+          return;
+        }
+        if (move.type === "dragon") {
+          scheduleFxOsc(now, "sawtooth", 170, 95, 0.1, 0.2);
+          scheduleFxOsc(now + 0.03, "triangle", 220, 110, 0.06, 0.18);
+          return;
+        }
+        if (move.type === "iron") {
+          scheduleFxOsc(now, "triangle", 520, 260, 0.08, 0.12);
+          scheduleFxOsc(now + 0.015, "square", 880, 440, 0.05, 0.09);
+          return;
+        }
+        if (move.type === "water") {
+          scheduleFxOsc(now, "sine", 420, 120, 0.08, 0.18);
+          return;
+        }
+        if (move.type === "grass") {
+          scheduleFxOsc(now, "triangle", 300, 520, 0.07, 0.14);
+          return;
+        }
+        if (move.type === "ice" || move.type === "crystal") {
+          scheduleFxOsc(now, "sine", 760, 340, 0.07, 0.18);
+          scheduleFxOsc(now + 0.04, "triangle", 960, 420, 0.04, 0.12);
+          return;
+        }
+        if (move.type === "psychic") {
+          scheduleFxOsc(now, "sine", 520, 840, 0.07, 0.16);
+          return;
+        }
+        scheduleFxOsc(now, "triangle", 360, 200, 0.07, 0.12);
+      }
+
+      function ensureAudioContext() {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) {
+          return null;
+        }
+        if (!audioContextRef) {
+          audioContextRef = new AudioCtor();
+          musicMasterGain = audioContextRef.createGain();
+          musicMasterGain.gain.value = 0.16;
+          musicMasterGain.connect(audioContextRef.destination);
+        }
+        if (audioContextRef.state === "suspended") {
+          audioContextRef.resume().catch(() => {});
+        }
+        musicState.unlocked = true;
+        return audioContextRef;
+      }
+
+      function midiToFreq(note) {
+        return 440 * Math.pow(2, (note - 69) / 12);
+      }
+
+      function scheduleTone(time, note, duration, type, volume) {
+        if (!audioContextRef || note === null || musicState.muted) {
+          return;
+        }
+        const osc = audioContextRef.createOscillator();
+        const gain = audioContextRef.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(midiToFreq(note), time);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(volume, time + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        osc.connect(gain);
+        gain.connect(musicMasterGain);
+        osc.start(time);
+        osc.stop(time + duration + 0.03);
+      }
+
+      function currentMusicMode() {
+        if (!game || !game.player || !game.player.characterId || game.scene === "title") {
+          return "title";
+        }
+        if (inBattle()) {
+          return "battle";
+        }
+        return "world";
+      }
+
+      function resetMusicTransport(mode) {
+        if (!audioContextRef) {
+          return;
+        }
+        musicState.mode = mode;
+        musicState.step = 0;
+        musicState.nextNoteTime = audioContextRef.currentTime + 0.05;
+      }
+
+      function updateMusicButton() {
+        refs.musicToggle.textContent = musicState.muted ? "Music: Off" : "Music: On";
+      }
+
+      function toggleMusic() {
+        if (!musicState.unlocked) {
+          ensureAudioContext();
+        }
+        musicState.muted = !musicState.muted;
+        if (!musicState.muted && audioContextRef) {
+          resetMusicTransport(currentMusicMode());
+        }
+        if (musicMasterGain) {
+          const now = audioContextRef.currentTime;
+          musicMasterGain.gain.cancelScheduledValues(now);
+          musicMasterGain.gain.setTargetAtTime(musicState.muted ? 0.0001 : 0.16, now, 0.03);
+        }
+        updateMusicButton();
+      }
+
+      function unlockMusicOnGesture() {
+        if (musicState.unlocked) {
+          return;
+        }
+        ensureAudioContext();
+        resetMusicTransport(currentMusicMode());
+        updateMusicButton();
+      }
+
+      function scheduleMusicIfNeeded() {
+        if (!musicState.unlocked || musicState.muted || !audioContextRef) {
+          return;
+        }
+        const desiredMode = currentMusicMode();
+        if (musicState.mode !== desiredMode) {
+          resetMusicTransport(desiredMode);
+        }
+        const pattern = MUSIC_PATTERNS[musicState.mode];
+        const stepDuration = 60 / pattern.tempo / 2;
+        while (musicState.nextNoteTime < audioContextRef.currentTime + 0.18) {
+          const step = musicState.step % pattern.lead.length;
+          scheduleTone(musicState.nextNoteTime, pattern.lead[step], stepDuration * 0.9, "square", 0.05);
+          scheduleTone(musicState.nextNoteTime, pattern.bass[step], stepDuration * 0.95, "triangle", 0.075);
+          musicState.nextNoteTime += stepDuration;
+          musicState.step += 1;
+        }
+      }
+
+      function openDialogue(lines, onComplete) {
+        dialogueState = {
+          index: 0,
+          lines,
+          onComplete
+        };
+        refs.dialogueBox.style.display = "block";
+        renderDialogueLine();
+      }
+
+      function renderDialogueLine() {
+        if (!dialogueState) {
+          refs.dialogueBox.style.display = "none";
+          return;
+        }
+        const line = dialogueState.lines[dialogueState.index];
+        refs.dialogueSpeaker.textContent = line.speaker || "";
+        refs.dialogueText.textContent = line.text;
+      }
+
+      function advanceDialogue() {
+        if (!dialogueState) {
+          return false;
+        }
+        dialogueState.index += 1;
+        if (dialogueState.index >= dialogueState.lines.length) {
+          const callback = dialogueState.onComplete;
+          dialogueState = null;
+          refs.dialogueBox.style.display = "none";
+          if (callback) {
+            callback();
+          }
+          return true;
+        }
+        renderDialogueLine();
+        return true;
+      }
+
+      function openChoice(title, options, cancellable = false) {
+        choiceState = { options, cancellable };
+        refs.choiceTitle.textContent = title;
+        refs.choiceButtons.innerHTML = "";
+        options.forEach((option) => {
+          const button = document.createElement("button");
+          button.textContent = option.label;
+          button.disabled = !!option.disabled;
+          button.className = option.className || "";
+          button.addEventListener("click", () => {
+            if (option.disabled) {
+              return;
+            }
+            closeChoice();
+            option.onSelect();
+          });
+          refs.choiceButtons.appendChild(button);
+        });
+        if (cancellable) {
+          const cancel = document.createElement("button");
+          cancel.textContent = "Cancel";
+          cancel.className = "secondary";
+          cancel.addEventListener("click", closeChoice);
+          refs.choiceButtons.appendChild(cancel);
+        }
+        refs.choicePanel.style.display = "block";
+      }
+
+      function closeChoice() {
+        choiceState = null;
+        refs.choicePanel.style.display = "none";
+        refs.choiceButtons.innerHTML = "";
+      }
+
+      function showOverlay(html, mode = null) {
+        refs.overlayCard.innerHTML = html;
+        refs.overlay.style.display = "flex";
+        overlayLocked = true;
+        overlayMode = mode;
+      }
+
+      function hideOverlay() {
+        refs.overlay.style.display = "none";
+        refs.overlayCard.innerHTML = "";
+        overlayLocked = false;
+        overlayMode = null;
+      }
+
+      function handleEscape() {
+        if (trainerApproach) {
+          return;
+        }
+        if (overlayLocked) {
+          hideOverlay();
+          return;
+        }
+        if (inChoice()) {
+          closeChoice();
+          return;
+        }
+        if (inDialogue()) {
+          return;
+        }
+        pressAction("menu");
+      }
+
+      function updateTopbar() {
+        refs.locationLabel.textContent = currentMap().name;
+        refs.moneyLabel.textContent = `$${game.money}`;
+        if (inBattle()) {
+          refs.hintLabel.textContent = "Fight, Bag, Switch, or Run";
+        } else if (dialogueState) {
+          refs.hintLabel.textContent = "Continue the dialogue";
+        } else if (!game.flags.starterChosen) {
+          refs.hintLabel.textContent = "Find Professor Vale's lab";
+        } else if (game.pendingEvolutionNotice) {
+          refs.hintLabel.textContent = "A Trimon can evolve";
+        } else {
+          refs.hintLabel.textContent = "Explore town and the route";
+        }
+      }
+
+      function updatePartyStrip() {
+        refs.partyStrip.innerHTML = "";
+        for (let i = 0; i < 6; i += 1) {
+          const slot = document.createElement("div");
+          slot.className = "party-slot panel";
+        const trimon = game.party[i];
+        if (!trimon) {
+          slot.innerHTML = `<h4>Slot ${i + 1}</h4><div class="party-meta"><span>Empty</span><span>-</span></div><div class="hp-bar"><div class="hp-fill" style="width:0"></div></div>`;
+          refs.partyStrip.appendChild(slot);
+          continue;
+          }
+          if (game.summonedSlot === i) {
+            slot.classList.add("active");
+          }
+          const hpPercent = Math.max(0, Math.round((trimon.currentHp / trimon.maxHp) * 100));
+          const tagHtml = getTrimonTypes(trimon).map((type) => `<span class="tag type-${type}">${type}</span>`).join("");
+          const summonLabel = game.summonedSlot === i ? "Return" : "Summon";
+          slot.innerHTML = `
+            <h4>${getTrimonDisplayName(trimon)}</h4>
+            <div class="party-meta"><span>Lv ${trimon.level}</span><span>${trimon.currentHp}/${trimon.maxHp} HP</span></div>
+            <div class="hp-bar"><div class="hp-fill" style="width:${hpPercent}%"></div></div>
+            <div class="tag-list">${tagHtml}</div>
+            <div class="slot-actions">
+              <button ${trimon.currentHp <= 0 ? "disabled" : ""}>${summonLabel}</button>
+              <button class="secondary">Info</button>
+            </div>
+          `;
+          const [summonBtn, infoBtn] = slot.querySelectorAll("button");
+          summonBtn.addEventListener("click", () => summonTrimon(i));
+          infoBtn.addEventListener("click", () => openTrimonInfo(i));
+          refs.partyStrip.appendChild(slot);
+        }
+      }
+
+      function startTitle() {
+        game.scene = "title";
+        renderTitleOverlay();
+        updateTopbar();
+        updatePartyStrip();
+      }
+
+      function renderTitleOverlay() {
+        const canContinue = !!localStorage.getItem(SAVE_KEY);
+        showOverlay(`
+          <h1>Trimon</h1>
+          <p>Mobile-first prototype v1. Explore your first town, choose a starter at the lab, battle in tall grass, and keep building your party.</p>
+          <div class="button-grid">
+            <button id="newGameBtn">New Game</button>
+            <button id="continueBtn" class="secondary" ${canContinue ? "" : "disabled"}>Continue</button>
+          </div>
+          <p style="margin-top:12px;">Controls: D-pad to move, A to talk/confirm and enter doors, B to search special sand or rocks, S for the bag, R to ride a summoned Stormfly, M for Mega Evolution, Menu for save and extras, party strip for summon and info.</p>
+        `);
+        document.getElementById("newGameBtn").addEventListener("click", () => {
+          hideOverlay();
+          openCharacterSelect();
+        });
+        document.getElementById("continueBtn").addEventListener("click", () => {
+          const loaded = loadGame();
+          if (loaded) {
+            game = loaded;
+            trainerApproach = null;
+            hideOverlay();
+            updateTopbar();
+            updatePartyStrip();
+            showToast("Save loaded.");
+          }
+        });
+      }
+
+      function openCharacterSelect() {
+        const cards = CHARACTERS.map((character) => `
+          <button class="choice-card" data-character="${character.id}">
+            <div class="pixel-avatar" style="--avatar-bg:${character.bg};--avatar-hair:${character.hair};--avatar-coat:${character.coat};--avatar-legs:${character.legs};"></div>
+            <h3>${character.name}</h3>
+            <p>${character.title}</p>
+          </button>
+        `).join("");
+        showOverlay(`
+          <h2>Choose Your Character</h2>
+          <p>Select one of five city-kid adventurers. The first one matches your red-black look, and the others are alternate playable avatars.</p>
+          <div class="card-grid">${cards}</div>
+        `);
+        refs.overlayCard.querySelectorAll("[data-character]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const character = CHARACTERS.find((entry) => entry.id === button.dataset.character);
+            game = createNewGame();
+            trainerApproach = null;
+            game.money = 100;
+            game.player.characterId = character.id;
+            game.player.name = character.name;
+            game.scene = "overworld";
+            hideOverlay();
+            updateTopbar();
+            updatePartyStrip();
+            openDialogue([
+              { speaker: "Narrator", text: `${character.name} wakes up in their starter home, ready for the first day of a new Trimon journey.` },
+              { speaker: "Narrator", text: "Head to Professor Vale's lab to pick your Level 5 partner." }
+            ], () => {
+              game.flags.introSeen = true;
+              saveNow();
+            });
+          });
+        });
+      }
+
+      function saveNow() {
+        snapshotMutations();
+        saveGame();
+        updateTopbar();
+      }
+
+      function tryMove(direction) {
+        if (overlayLocked || inDialogue() || inChoice() || inBattle() || trainerApproach) {
+          return;
+        }
+        game.player.dir = direction;
+        const move = DIRS[direction];
+        const nx = game.player.x + move.x;
+        const ny = game.player.y + move.y;
+        if (!isPassable(game.player.map, nx, ny)) {
+          return;
+        }
+        game.player.x = nx;
+        game.player.y = ny;
+        moveCooldown = game.ridingSlot !== null ? 0.08 : 0.14;
+        triggerTileActions();
+        maybeStartEncounter();
+        if (!game.battle) {
+          triggerTrainerSight();
+        }
+        updateTopbar();
+      }
+
+      function isPassable(mapName, x, y) {
+        const grid = game.mapRuntime[mapName].grid;
+        if (!grid[y] || grid[y][x] === undefined) {
+          return false;
+        }
+        const tile = grid[y][x];
+        const blockedTiles = game.ridingSlot !== null ? "W#hblcmotrk" : "W#~hblcmotrk";
+        const blocked = blockedTiles.includes(tile);
+        if (blocked) {
+          return false;
+        }
+        const occupied = game.mapRuntime[mapName].npcs.some((npc) => npc.x === x && npc.y === y && (!npc.defeatedFlag || !game.flags[npc.defeatedFlag]));
+        return !occupied;
+      }
+
+      function getFacingPortal() {
+        const facing = getFacingTile();
+        return currentMap().portals.find((entry) => entry.x === facing.x && entry.y === facing.y) || null;
+      }
+
+      function getAdjacentPortal() {
+        return currentMap().portals.find((entry) => Math.abs(entry.x - game.player.x) + Math.abs(entry.y - game.player.y) === 1) || null;
+      }
+
+      function isAdjacentToTile(x, y) {
+        return Math.abs(x - game.player.x) + Math.abs(y - game.player.y) === 1;
+      }
+
+      function tileAt(mapName, x, y) {
+        const grid = game.mapRuntime[mapName].grid;
+        if (!grid[y] || grid[y][x] === undefined) {
+          return null;
+        }
+        return grid[y][x];
+      }
+
+      function setTile(mapName, x, y, value) {
+        if (game.mapRuntime[mapName] && game.mapRuntime[mapName].grid[y] && game.mapRuntime[mapName].grid[y][x] !== undefined) {
+          game.mapRuntime[mapName].grid[y][x] = value;
+        }
+      }
+
+      function isNpcActive(npc) {
+        return !npc.defeatedFlag || !game.flags[npc.defeatedFlag];
+      }
+
+      function getTrainerApproachTarget(npc) {
+        const dir = DIRS[npc.dir] || DIRS.down;
+        return {
+          x: game.player.x - dir.x,
+          y: game.player.y - dir.y
+        };
+      }
+
+      function hasClearTrainerSight(npc) {
+        const dir = DIRS[npc.dir] || DIRS.down;
+        const dx = game.player.x - npc.x;
+        const dy = game.player.y - npc.y;
+        if (dir.x !== 0) {
+          if (dy !== 0 || Math.sign(dx) !== dir.x) {
+            return false;
+          }
+          if (Math.abs(dx) > npc.sight || Math.abs(dx) < 1) {
+            return false;
+          }
+        } else {
+          if (dx !== 0 || Math.sign(dy) !== dir.y) {
+            return false;
+          }
+          if (Math.abs(dy) > npc.sight || Math.abs(dy) < 1) {
+            return false;
+          }
+        }
+        const distance = Math.max(Math.abs(dx), Math.abs(dy));
+        for (let step = 1; step < distance; step += 1) {
+          const tx = npc.x + dir.x * step;
+          const ty = npc.y + dir.y * step;
+          const tile = tileAt(game.player.map, tx, ty);
+          if (tile === null || "W#~hblcmotrkd".includes(tile)) {
+            return false;
+          }
+          const blockedByNpc = runtimeMap().npcs.some((other) => other.id !== npc.id && isNpcActive(other) && other.x === tx && other.y === ty);
+          if (blockedByNpc) {
+            return false;
+          }
+        }
+        const target = getTrainerApproachTarget(npc);
+        if (!isPassable(game.player.map, target.x, target.y) && !(target.x === npc.x && target.y === npc.y)) {
+          return false;
+        }
+        return true;
+      }
+
+      function startTrainerBattle(npc) {
+        openDialogue(npc.intro, () => {
+          const foeParty = npc.party.map((entry) => createTrimon(entry.species, entry.level, "trainer"));
+          beginBattle("trainer", foeParty, { name: npc.name, reward: npc.reward, lossPenalty: npc.lossPenalty, badgeReward: npc.badgeReward });
+        });
+      }
+
+      function triggerTrainerSight() {
+        if (trainerApproach || overlayLocked || inDialogue() || inChoice() || inBattle()) {
+          return;
+        }
+        const spottedBy = runtimeMap().npcs.find((npc) => npc.trainer && npc.sight > 0 && isNpcActive(npc) && hasClearTrainerSight(npc));
+        if (!spottedBy) {
+          return;
+        }
+        const target = getTrainerApproachTarget(spottedBy);
+        const steps = [];
+        let x = spottedBy.x;
+        let y = spottedBy.y;
+        while (x !== target.x || y !== target.y) {
+          if (x < target.x) {
+            x += 1;
+            spottedBy.dir = "right";
+          } else if (x > target.x) {
+            x -= 1;
+            spottedBy.dir = "left";
+          } else if (y < target.y) {
+            y += 1;
+            spottedBy.dir = "down";
+          } else if (y > target.y) {
+            y -= 1;
+            spottedBy.dir = "up";
+          }
+          steps.push({ x, y });
+        }
+        trainerApproach = {
+          map: game.player.map,
+          npcId: spottedBy.id,
+          steps,
+          timer: 0.18
+        };
+        moveCooldown = 0.18;
+        showToast(`${spottedBy.name} spotted you!`, 1.2);
+      }
+
+      function updateTrainerApproach(dt) {
+        if (!trainerApproach || !game || !game.player || game.player.map !== trainerApproach.map) {
+          return;
+        }
+        trainerApproach.timer -= dt;
+        if (trainerApproach.timer > 0) {
+          return;
+        }
+        const npc = runtimeMap().npcs.find((entry) => entry.id === trainerApproach.npcId);
+        if (!npc || !isNpcActive(npc)) {
+          trainerApproach = null;
+          return;
+        }
+        if (trainerApproach.steps.length) {
+          const nextStep = trainerApproach.steps.shift();
+          npc.x = nextStep.x;
+          npc.y = nextStep.y;
+          trainerApproach.timer = 0.16;
+          return;
+        }
+        trainerApproach = null;
+        startTrainerBattle(npc);
+      }
+
+      function triggerTileActions() {
+        return;
+      }
+
+      function maybeStartEncounter() {
+        const tile = tileAt(game.player.map, game.player.x, game.player.y);
+        if (tile !== "\"") {
+          return;
+        }
+        if (!game.flags.starterChosen || game.party.length === 0) {
+          return;
+        }
+        const encounterChance = 0.16;
+        if (Math.random() > encounterChance) {
+          return;
+        }
+        const roll = Math.random();
+        let species = "sparker";
+        if (roll > 0.8) {
+          species = "yamon";
+        }
+        if (roll > 0.92) {
+          species = "stormer";
+        }
+        const level = randomInt(3, 8);
+        const foe = createTrimon(species, level, "wild");
+        beginBattle("wild", [foe], { name: `Wild ${getTrimonDisplayName(foe)}`, reward: 0 });
+      }
+
+      function beginBattle(kind, foeParty, info) {
+        game.battle = {
+          kind,
+          trainerName: info.name,
+          reward: info.reward || 0,
+          lossPenalty: info.lossPenalty ?? null,
+          badgeReward: info.badgeReward || null,
+          foeParty,
+          foeIndex: 0,
+          playerIndex: getFirstHealthyPartyIndex(),
+          menu: "root",
+          terrainElectricTurns: 0,
+          trickRoomTurns: 0,
+          trickRoomSide: null,
+          trickRoomPenaltyTurns: 0,
+          trickRoomPenaltySide: null,
+          participants: new Set(),
+          faintedParticipants: new Set(),
+          waiting: false
+        };
+        const introLines = kind === "wild"
+          ? [
+              { speaker: "Battle", text: `${info.name} appeared in the grass.` }
+            ]
+          : [
+              { speaker: "Battle", text: `${info.name} wants to battle.` }
+            ];
+        openDialogue(introLines, chooseBattleLead);
+      }
+
+      function chooseBattleLead() {
+        const healthyChoices = game.party
+          .map((trimon, index) => ({ trimon, index }))
+          .filter(({ trimon }) => trimon && trimon.currentHp > 0);
+        if (healthyChoices.length === 1) {
+          const onlyChoice = healthyChoices[0];
+          game.battle.playerIndex = onlyChoice.index;
+          game.battle.participants.add(onlyChoice.index);
+          openDialogue([
+            { speaker: "Battle", text: `${getTrimonDisplayName(onlyChoice.trimon)}, let's do this.` }
+          ], openBattleMenu);
+          return;
+        }
+        openChoice("Choose your lead Trimon", healthyChoices.map(({ trimon, index }) => ({
+          label: `${getTrimonDisplayName(trimon)} Lv ${trimon.level} (${trimon.currentHp}/${trimon.maxHp})`,
+          onSelect: () => {
+            game.battle.playerIndex = index;
+            game.battle.participants.add(index);
+            openDialogue([
+              { speaker: "Battle", text: `${getTrimonDisplayName(trimon)}, let's do this.` }
+            ], openBattleMenu);
+          }
+        })));
+      }
+
+      function getFirstHealthyPartyIndex() {
+        return game.party.findIndex((trimon) => trimon && trimon.currentHp > 0);
+      }
+
+      function currentFoe() {
+        return game.battle.foeParty[game.battle.foeIndex];
+      }
+
+      function currentPlayerTrimon() {
+        return game.party[game.battle.playerIndex];
+      }
+
+      function openBattleMenu() {
+        if (!game.battle) {
+          return;
+        }
+        game.battle.menu = "root";
+        openChoice("Battle Commands", [
+          { label: "Fight", onSelect: openFightMenu },
+          { label: "Bag", onSelect: openBattleBag },
+          { label: "Switch", onSelect: openBattleSwitch },
+          { label: "Run", onSelect: tryRunFromBattle, disabled: game.battle.kind !== "wild" }
+        ]);
+      }
+
+      function tryMegaEvolveBattle() {
+        if (!game.battle) {
+          return;
+        }
+        const trimon = currentPlayerTrimon();
+        const config = getMegaConfig(trimon);
+        if (!config) {
+          showToast("That active Trimon cannot Mega Evolve right now.");
+          return;
+        }
+        if (!hasMegaMaterials(config)) {
+          showToast(getMegaMissingText(config));
+          return;
+        }
+        applySpeciesUpgrade(trimon, config.result, true);
+        applyMegaBoosts(trimon);
+        updatePartyStrip();
+        openDialogue([
+          { speaker: "Battle", text: `${trimon.nickname} Mega Evolved.` }
+        ], openBattleMenu);
+      }
+
+      function openFightMenu() {
+        const trimon = currentPlayerTrimon();
+        const foe = currentFoe();
+        openChoice("Choose a move", trimon.moves.map((move) => ({
+          label: `${getMoveLabel(move, trimon, foe, game.battle)} (${move.type})`,
+          onSelect: () => executePlayerMove(move)
+        })), true);
+      }
+
+      function openBattleBag() {
+        const items = [
+          game.inventory.trimonBall > 0 ? {
+            label: `Trimon Ball x${game.inventory.trimonBall}`,
+            onSelect: () => useCaptureItem("trimonBall")
+          } : null,
+          game.inventory.potion > 0 ? {
+            label: `Potion x${game.inventory.potion}`,
+            onSelect: () => useBattlePotion("potion")
+          } : null,
+          game.inventory.superPotion > 0 ? {
+            label: `Super Potion x${game.inventory.superPotion}`,
+            onSelect: () => useBattlePotion("superPotion")
+          } : null
+        ].filter(Boolean);
+        if (!items.length) {
+          showToast("Your bag is empty.");
+          openBattleMenu();
+          return;
+        }
+        openChoice("Bag", items, true);
+      }
+
+      function openBattleSwitch() {
+        const options = game.party.map((trimon, index) => ({
+          label: `${getTrimonDisplayName(trimon)} Lv ${trimon.level} (${trimon.currentHp}/${trimon.maxHp})`,
+          disabled: trimon.currentHp <= 0 || index === game.battle.playerIndex,
+          onSelect: () => {
+            game.battle.playerIndex = index;
+            game.battle.participants.add(index);
+            openDialogue([
+              { speaker: "Battle", text: `${trimon.nickname}, switch in.` }
+            ], enemyTurn);
+          }
+        }));
+        openChoice("Switch Trimon", options, true);
+      }
+
+      function tryRunFromBattle() {
+        if (game.battle.kind !== "wild") {
+          showToast("You cannot run from a trainer.");
+          openBattleMenu();
+          return;
+        }
+        closeChoice();
+        openDialogue([
+          { speaker: "Battle", text: "You got away safely." }
+        ], () => {
+          revertPartyMegas();
+          game.battle = null;
+          saveNow();
+        });
+      }
+
+      function executePlayerMove(move) {
+        closeChoice();
+        const attacker = currentPlayerTrimon();
+        const defender = currentFoe();
+        const statusMessage = resolveTurnStatus(attacker);
+        if (statusMessage) {
+          openDialogue([
+            { speaker: "Battle", text: statusMessage }
+          ], enemyTurn);
+          return;
+        }
+        playAttackSound(move);
+        const events = [];
+        if (move.effect === "lowerDefense") {
+          defender.defenseStage -= 1;
+          events.push({ speaker: "Battle", text: `${attacker.nickname} used ${move.name}. ${defender.nickname}'s defense fell.` });
+        } else if (move.effect === "electricTerrain") {
+          game.battle.terrainElectricTurns = 5;
+          events.push({ speaker: "Battle", text: `${attacker.nickname} charged the field with Electric Terrain.` });
+        } else if (move.effect === "trickRoom") {
+          const state = getTypeAdvantageState(attacker, defender);
+          if (state === "disadvantage") {
+            game.battle.trickRoomSide = "player";
+            game.battle.trickRoomTurns = 4;
+            game.battle.trickRoomPenaltySide = null;
+            game.battle.trickRoomPenaltyTurns = 0;
+            events.push({ speaker: "Battle", text: `${attacker.nickname} twisted the room and flipped the matchup in your favor.` });
+          } else {
+            game.battle.trickRoomPenaltySide = "player";
+            game.battle.trickRoomPenaltyTurns = 4;
+            game.battle.trickRoomSide = null;
+            game.battle.trickRoomTurns = 0;
+            events.push({ speaker: "Battle", text: `${attacker.nickname} twisted the room, but it only dulled your attacks.` });
+          }
+        } else {
+          const result = calculateDamage(attacker, defender, move, game.battle);
+          defender.currentHp = Math.max(0, defender.currentHp - result.total);
+          let effectiveness = "";
+          if (result.multiplier > 1) {
+            effectiveness = " It's super effective.";
+          } else if (result.multiplier < 1) {
+            effectiveness = " It's not very effective.";
+          }
+          events.push({ speaker: "Battle", text: `${attacker.nickname} used ${move.name} for ${result.total} damage.${effectiveness}` });
+          maybeApplyMoveStatus(defender, move, events);
+        }
+
+        openDialogue(events, () => {
+          if (defender.currentHp <= 0) {
+            handleFoeFaint();
+          } else {
+            enemyTurn();
+          }
+        });
+      }
+
+      function enemyTurn() {
+        if (!game.battle) {
+          return;
+        }
+        const foe = currentFoe();
+        const defender = currentPlayerTrimon();
+        if (game.battle.terrainElectricTurns > 0) {
+          game.battle.terrainElectricTurns -= 1;
+        }
+        if (game.battle.trickRoomTurns > 0) {
+          game.battle.trickRoomTurns -= 1;
+          if (game.battle.trickRoomTurns <= 0) {
+            game.battle.trickRoomSide = null;
+          }
+        }
+        if (game.battle.trickRoomPenaltyTurns > 0) {
+          game.battle.trickRoomPenaltyTurns -= 1;
+          if (game.battle.trickRoomPenaltyTurns <= 0) {
+            game.battle.trickRoomPenaltySide = null;
+          }
+        }
+        const statusMessage = resolveTurnStatus(foe);
+        if (statusMessage) {
+          openDialogue([
+            { speaker: "Battle", text: statusMessage }
+          ], afterEnemyAction);
+          return;
+        }
+        const move = foe.moves[randomInt(0, foe.moves.length - 1)];
+        playAttackSound(move);
+        if (move.effect === "lowerDefense") {
+          defender.defenseStage -= 1;
+          openDialogue([
+            { speaker: "Battle", text: `${foe.nickname} used ${move.name}. ${defender.nickname}'s defense fell.` }
+          ], afterEnemyAction);
+          return;
+        }
+        if (move.effect === "electricTerrain") {
+          game.battle.terrainElectricTurns = 5;
+          openDialogue([
+            { speaker: "Battle", text: `${foe.nickname} charged the field with Electric Terrain.` }
+          ], afterEnemyAction);
+          return;
+        }
+        if (move.effect === "trickRoom") {
+          const state = getTypeAdvantageState(foe, defender);
+          if (state === "disadvantage") {
+            game.battle.trickRoomSide = "foe";
+            game.battle.trickRoomTurns = 4;
+            game.battle.trickRoomPenaltySide = null;
+            game.battle.trickRoomPenaltyTurns = 0;
+            openDialogue([
+              { speaker: "Battle", text: `${foe.nickname} twisted the room and flipped the matchup in its favor.` }
+            ], afterEnemyAction);
+          } else {
+            game.battle.trickRoomPenaltySide = "foe";
+            game.battle.trickRoomPenaltyTurns = 4;
+            game.battle.trickRoomSide = null;
+            game.battle.trickRoomTurns = 0;
+            openDialogue([
+              { speaker: "Battle", text: `${foe.nickname} twisted the room, but it only dulled its attacks.` }
+            ], afterEnemyAction);
+          }
+          return;
+        }
+        const result = calculateDamage(foe, defender, move, game.battle);
+        defender.currentHp = Math.max(0, defender.currentHp - result.total);
+        let effectiveness = "";
+        if (result.multiplier > 1) {
+          effectiveness = " It's super effective.";
+        } else if (result.multiplier < 1) {
+          effectiveness = " It's not very effective.";
+        }
+        const events = [
+          { speaker: "Battle", text: `${foe.nickname} used ${move.name} for ${result.total} damage.${effectiveness}` }
+        ];
+        maybeApplyMoveStatus(defender, move, events);
+        openDialogue(events, afterEnemyAction);
+      }
+
+      function afterEnemyAction() {
+        const defender = currentPlayerTrimon();
+        if (defender.currentHp <= 0) {
+          game.battle.faintedParticipants.add(game.battle.playerIndex);
+          handlePlayerFaint();
+          return;
+        }
+        openBattleMenu();
+      }
+
+      function handleFoeFaint() {
+        const foe = currentFoe();
+        clearBattleState(foe);
+        const xp = calculateXpReward(foe);
+        const recipients = Array.from(game.battle.participants).filter((index) => {
+          const trimon = game.party[index];
+          return trimon && trimon.currentHp > 0 && !game.battle.faintedParticipants.has(index);
+        });
+        const share = recipients.length ? Math.max(1, Math.floor(xp / recipients.length)) : 0;
+        recipients.forEach((index) => {
+          grantXp(game.party[index], share);
+        });
+
+        const events = [
+          { speaker: "Battle", text: `${foe.nickname} fainted.` }
+        ];
+        if (share > 0 && recipients.length) {
+          events.push({ speaker: "Battle", text: `${recipients.length === 1 ? game.party[recipients[0]].nickname : "Your surviving Trimon"} gained XP.` });
+        }
+        openDialogue(events, () => {
+          if (game.battle.kind === "trainer" && game.battle.foeIndex + 1 < game.battle.foeParty.length) {
+            game.battle.foeIndex += 1;
+            currentFoe().currentHp = currentFoe().maxHp;
+            openDialogue([
+              { speaker: "Battle", text: `${game.battle.trainerName} sent out ${currentFoe().nickname}.` }
+            ], openBattleMenu);
+            return;
+          }
+          if (game.battle.kind === "trainer") {
+            game.money += game.battle.reward;
+            const npc = runtimeMap().npcs.find((entry) => entry.defeatedFlag && entry.name === game.battle.trainerName);
+            if (npc && npc.defeatedFlag) {
+              game.flags[npc.defeatedFlag] = true;
+            }
+            const lines = [{ speaker: "Battle", text: `You won and earned ${game.battle.reward} prize money.` }];
+            if (game.battle.badgeReward && !game.flags[game.battle.badgeReward]) {
+              game.flags[game.battle.badgeReward] = true;
+              game.gymCount += 1;
+              applyBadgeBonusesToTeam();
+              const badge = BADGE_DEFS.find((entry) => entry.flag === game.battle.badgeReward);
+              if (badge) {
+                lines.push({ speaker: "Battle", text: `You earned the ${badge.name}. ${badge.bonusType}-types on your team gain ${badge.hpBonus} HP.` });
+              }
+              if (game.battle.badgeReward === "electricBadge") {
+                game.inventory.thunderManual = 1;
+                lines.push({ speaker: "Battle", text: "Leader Volt gave you the Thunder Shock Manual for electric-types." });
+                lines.push({ speaker: "Battle", text: "A cave path deeper in Mossroot Forest is now open." });
+              } else if (game.battle.badgeReward === "psychicBadge") {
+                lines.push({ speaker: "Battle", text: "Leader Mira guided you onward to Stonegate Town." });
+              }
+            }
+            if (npc && npc.outro.length) {
+              lines.push(...npc.outro);
+            }
+            revertPartyMegas();
+            game.party.forEach(clearBattleState);
+            game.battle = null;
+            processPostBattleProgress(lines, () => {
+              if (game.flags.psychicBadge && game.player.map === "psychicGym") {
+                game.player.map = "stoneTown";
+                game.player.x = 4;
+                game.player.y = 15;
+                trainerApproach = null;
+                updateTopbar();
+                showToast("You arrived in Stonegate Town.");
+              }
+            });
+            return;
+          }
+          revertPartyMegas();
+          game.party.forEach(clearBattleState);
+          game.battle = null;
+          processPostBattleProgress([{ speaker: "Battle", text: "The wild battle is over." }]);
+        });
+      }
+
+      function processPostBattleProgress(lines, afterLines = null) {
+        openDialogue(lines, () => {
+          if (afterLines) {
+            afterLines();
+          }
+          drainLevelUpQueue(() => {
+            saveNow();
+          });
+        });
+      }
+
+      function calculateXpReward(foe) {
+        const movePower = foe.moves.reduce((total, move) => {
+          if (move.minDamage && move.maxDamage) {
+            return total + Math.round((move.minDamage + move.maxDamage) / 2);
+          }
+          return total + move.baseDamage;
+        }, 0);
+        return Math.max(8, foe.level * 4 + foe.maxHp + Math.round(movePower / 3));
+      }
+
+      function grantXp(trimon, amount) {
+        trimon.xp += amount;
+        while (trimon.xp >= xpNeeded(trimon.level)) {
+          trimon.xp -= xpNeeded(trimon.level);
+          levelUpTrimon(trimon);
+        }
+      }
+
+      function levelUpTrimon(trimon) {
+        const oldLevel = trimon.level;
+        const oldHp = trimon.maxHp;
+        trimon.level += 1;
+        refreshTrimonHealth(trimon, true, false);
+        const gains = [];
+        gains.push(`Level ${oldLevel} -> ${trimon.level}`);
+        gains.push(`HP ${oldHp} -> ${trimon.maxHp}`);
+
+        getKnownMoves(trimon).forEach((move) => {
+          if (move.id === "psyshot" && trimon.level >= 7 && trimon.level % 2 === 1) {
+            const increase = Math.random() < 0.5 ? 1 : 2;
+            move.bonusPower += increase;
+            gains.push(`Psyshot power +${increase}`);
+          }
+        });
+
+        const learnMoves = SPECIES[trimon.speciesId].learnset[trimon.level] || [];
+        learnMoves.forEach((moveId) => {
+          const result = learnMoveForTrimon(trimon, moveId, trimon.level);
+          if (result === "equipped") {
+            gains.push(`${trimon.nickname} learned ${MOVES[moveId].name}`);
+          } else if (result === "stored") {
+            gains.push(`${trimon.nickname} learned ${MOVES[moveId].name} (stored for swap)`);
+          }
+        });
+
+        if (refreshEvolutionAvailability(trimon)) {
+          game.pendingEvolutionNotice = true;
+          gains.push("One of your Trimon can evolve");
+        }
+
+        game.pendingLevelUps.push({
+          trimonId: trimon.uuid,
+          name: trimon.nickname,
+          gains
+        });
+      }
+
+      function drainLevelUpQueue(onDone) {
+        if (!game.pendingLevelUps.length) {
+          if (onDone) {
+            onDone();
+          }
+          return;
+        }
+        const next = game.pendingLevelUps.shift();
+        const summary = next.gains.join("\n");
+        openDialogue([
+          { speaker: `${next.name} leveled up`, text: summary }
+        ], () => drainLevelUpQueue(onDone));
+      }
+
+      function handlePlayerFaint() {
+        const fainted = currentPlayerTrimon();
+        if (fainted && fainted.mega) {
+          revertMega(fainted);
+        }
+        const nextIndex = getFirstHealthyPartyIndex();
+        if (nextIndex !== -1) {
+          game.battle.playerIndex = nextIndex;
+          game.battle.participants.add(nextIndex);
+          openDialogue([
+            { speaker: "Battle", text: `${currentPlayerTrimon().nickname} steps in.` }
+          ], openBattleMenu);
+          return;
+        }
+        const lossBase = 10 + ((game.defeatCount || 0) * 10);
+        const progressExtra = Math.max(0, game.gymCount * 10);
+        const loss = Math.min(game.money, game.battle && game.battle.lossPenalty !== null ? game.battle.lossPenalty : (lossBase + progressExtra));
+        game.money -= loss;
+        game.defeatCount = (game.defeatCount || 0) + 1;
+        revertPartyMegas();
+        game.battle = null;
+        healParty(false);
+        game.player.map = "town";
+        game.player.x = 22;
+        game.player.y = 14;
+        openDialogue([
+          { speaker: "TC", text: `Your team was defeated. You woke up at the TC and paid ${loss} prize money.` }
+        ], () => {
+          saveNow();
+        });
+      }
+
+      function highestPartyLevel() {
+        return game.party.reduce((max, trimon) => Math.max(max, trimon.level), 1);
+      }
+
+      function useCaptureItem(itemId) {
+        if (game.battle.kind !== "wild") {
+          showToast("Capture items only work in wild battles.");
+          openBattleMenu();
+          return;
+        }
+        game.inventory[itemId] -= 1;
+        const foe = currentFoe();
+        playVisualEffect({ type: "ballThrow", mode: "battle", target: "foe", duration: 0.5 });
+        const hpFactor = 1 - (foe.currentHp / foe.maxHp);
+        const levelFactor = Math.max(0.1, 1 - foe.level * 0.06);
+        let chance = 0.33 + hpFactor * 0.25 + levelFactor * 0.08;
+        if (itemId === "greatTrimonBall") {
+          chance += 0.17;
+        }
+        chance = Math.min(0.92, chance);
+        const caught = Math.random() < chance;
+        setTimeout(() => {
+          playVisualEffect({
+            type: "captureShake",
+            mode: "battle",
+            target: "foe",
+            duration: caught ? 0.95 : 0.4,
+            shakes: caught ? 3 : 1
+          });
+          setTimeout(() => {
+            if (caught) {
+              playCaptureClick();
+              addCaughtTrimon(foe);
+              openDialogue([
+                { speaker: "Battle", text: `Caught ${foe.nickname} with a ${ITEM_DEFS[itemId].name}.` }
+              ], () => {
+                revertPartyMegas();
+                game.battle = null;
+                saveNow();
+              });
+            } else {
+              openDialogue([
+                { speaker: "Battle", text: `${foe.nickname} broke free.` }
+              ], enemyTurn);
+            }
+          }, caught ? 980 : 420);
+        }, 120);
+      }
+
+      function addCaughtTrimon(trimon) {
+        const caughtTrimon = {
+          ...trimon,
+          moves: trimon.moves.map((move) => ({ ...move })),
+          reserveMoves: (trimon.reserveMoves || []).map((move) => ({ ...move })),
+          caughtOrder: ++game.partyOrderCounter,
+          currentHp: trimon.maxHp,
+          maxHp: trimon.maxHp,
+          defenseStage: 0,
+          status: null,
+          statusTurns: 0,
+          mega: false,
+          megaBaseSpecies: null
+        };
+        if (game.party.length < 6) {
+          refreshTrimonHealth(caughtTrimon, true, true);
+          game.party.push(caughtTrimon);
+          showToast(`${caughtTrimon.nickname} joined your party at full HP.`);
+        } else {
+          refreshTrimonHealth(caughtTrimon, false, true);
+          game.storage.push(caughtTrimon);
+          showToast(`${caughtTrimon.nickname} was sent to the PC at the TC at full HP.`);
+        }
+        updatePartyStrip();
+      }
+
+      function useBattlePotion(itemId) {
+        const active = currentPlayerTrimon();
+        const item = ITEM_DEFS[itemId];
+        if (active.currentHp >= active.maxHp) {
+          showToast(`${active.nickname} is already full HP.`);
+          openBattleMenu();
+          return;
+        }
+        game.inventory[itemId] -= 1;
+        active.currentHp = Math.min(active.maxHp, active.currentHp + item.amount);
+        openDialogue([
+          { speaker: "Bag", text: `${active.nickname} recovered ${item.amount} HP.` }
+        ], enemyTurn);
+      }
+
+      function healParty(showMessage = true) {
+        game.party.forEach((trimon) => {
+          trimon.currentHp = trimon.maxHp;
+          clearBattleState(trimon);
+          if (trimon.mega && trimon.megaBaseSpecies) {
+            trimon.speciesId = trimon.megaBaseSpecies;
+            trimon.mega = false;
+            trimon.megaBaseSpecies = null;
+            trimon.maxHp = maxHpFor(trimon.speciesId, trimon.level);
+            trimon.currentHp = trimon.maxHp;
+          }
+        });
+        updatePartyStrip();
+        if (showMessage) {
+          showToast("Your party is fully healed.");
+        }
+      }
+
+      function healAtCenter() {
+        healParty(false);
+        openDialogue([
+          { speaker: "TC", text: "Welcome to the Trimon Center. Your team is fully healed." }
+        ], saveNow);
+      }
+
+      function openTCMenu() {
+        openChoice("Trimon Center", [
+          { label: "Heal Party", onSelect: healAtCenter },
+          { label: "Open PC", onSelect: openPCManager }
+        ], true);
+      }
+
+      function openShop() {
+        const items = [
+          { id: "trimonBall", label: `Trimon Ball - ${ITEM_DEFS.trimonBall.price}` },
+          { id: "potion", label: `Potion - ${ITEM_DEFS.potion.price}` }
+        ];
+        if (game.gymCount >= 1) {
+          items.push({ id: "greatTrimonBall", label: `GTB - ${ITEM_DEFS.greatTrimonBall.price}` });
+        }
+        if (game.gymCount >= 2) {
+          items.push({ id: "superPotion", label: `Super Potion - ${ITEM_DEFS.superPotion.price}` });
+        }
+        if (game.player.map === "stoneTown") {
+          items.push({ id: "electricStone", label: `Electric Stone - ${ITEM_DEFS.electricStone.price}` });
+          items.push({ id: "psychicStone", label: `Psychic Stone - ${ITEM_DEFS.psychicStone.price}` });
+        }
+        openChoice("Trimon Mart", items.map((entry) => ({
+          label: entry.label,
+          onSelect: () => purchaseItem(entry.id)
+        })), true);
+      }
+
+      function purchaseItem(itemId) {
+        const item = ITEM_DEFS[itemId];
+        if (game.money < item.price) {
+          showToast("Not enough money.");
+          openShop();
+          return;
+        }
+        game.money -= item.price;
+        game.inventory[itemId] = (game.inventory[itemId] || 0) + 1;
+        showToast(`Bought ${item.name}.`);
+        updateTopbar();
+        saveNow();
+      }
+
+      function summonTrimon(index) {
+        const trimon = game.party[index];
+        if (!trimon || trimon.currentHp <= 0 || inBattle() || overlayLocked) {
+          return;
+        }
+        if (game.summonedSlot === index) {
+          playVisualEffect({ type: "ballRecall", mode: "world", target: "player", duration: 0.35 });
+          game.summonedSlot = null;
+          if (game.ridingSlot === index) {
+            game.ridingSlot = null;
+          }
+          showToast(`${trimon.nickname} returned to its Trimon Ball.`);
+          updatePartyStrip();
+          return;
+        }
+        game.summonedSlot = index;
+        game.ridingSlot = null;
+        playVisualEffect({ type: "ballRelease", mode: "world", target: "player", duration: 0.35 });
+        showToast(`${trimon.nickname} is out with you.`);
+        updatePartyStrip();
+      }
+
+      function canRideTrimon(trimon) {
+        return !!trimon && (trimon.speciesId === "stormfly" || trimon.speciesId === "megaStormfly");
+      }
+
+      function toggleRide() {
+        if (overlayLocked || inDialogue() || inChoice() || inBattle()) {
+          return;
+        }
+        if (game.summonedSlot === null) {
+          showToast("Send out a Trimon first.");
+          return;
+        }
+        const trimon = game.party[game.summonedSlot];
+        if (!canRideTrimon(trimon)) {
+          showToast("Only Stormfly can be ridden right now.");
+          return;
+        }
+        if (game.ridingSlot === game.summonedSlot) {
+          game.ridingSlot = null;
+          showToast(`You hop off ${trimon.nickname}.`);
+        } else {
+          game.ridingSlot = game.summonedSlot;
+          showToast(`You ride ${trimon.nickname}.`);
+        }
+      }
+
+      function triggerMegaEvolution() {
+        if (overlayLocked || inDialogue() || inChoice()) {
+          return;
+        }
+        if (inBattle()) {
+          tryMegaEvolveBattle();
+          return;
+        }
+        const options = game.party.map((trimon, index) => {
+          const config = getMegaConfig(trimon);
+          const hasItems = hasMegaMaterials(config);
+          const missingText = getMegaMissingText(config);
+          return {
+            label: `${index + 1}. ${trimon.nickname}${trimon.mega ? " (Mega)" : ""}${missingText ? ` - ${missingText}` : ""}`,
+            disabled: !config || !hasItems,
+            onSelect: () => megaEvolvePartyTrimon(index)
+          };
+        });
+        if (!options.some((option) => !option.disabled)) {
+          showToast("You need a Mega-ready Trimon plus the Key Stone and matching stone.");
+          return;
+        }
+        openChoice("Choose a Trimon to Mega Evolve", options, true);
+      }
+
+      function megaEvolvePartyTrimon(index) {
+        const trimon = game.party[index];
+        const config = getMegaConfig(trimon);
+        if (!config) {
+          showToast("That Trimon cannot Mega Evolve right now.");
+          return;
+        }
+        if (!hasMegaMaterials(config)) {
+          showToast(getMegaMissingText(config));
+          return;
+        }
+        applySpeciesUpgrade(trimon, config.result, true);
+        applyMegaBoosts(trimon);
+        if (game.summonedSlot === index) {
+          updatePartyStrip();
+        } else {
+          updatePartyStrip();
+        }
+        saveNow();
+        showToast(`${trimon.nickname} Mega Evolved.`);
+      }
+
+      function formatTrimonSource(trimon) {
+        if (trimon.source === "starter") {
+          return "Starter partner from Professor Vale's lab";
+        }
+        if (trimon.source === "wild") {
+          return "Caught in the wild";
+        }
+        if (trimon.source === "trainer") {
+          return "Battle-only trainer Trimon";
+        }
+        return trimon.source || "Unknown";
+      }
+
+      function getEvolutionSummary(trimon) {
+        const evolution = SPECIES[trimon.speciesId].evolution;
+        if (refreshEvolutionAvailability(trimon) && evolution) {
+          return `Ready to evolve into ${SPECIES[evolution.to].name}`;
+        }
+        if (evolution && evolution.level) {
+          return `Evolves into ${SPECIES[evolution.to].name} at Level ${evolution.level}`;
+        }
+        if (evolution && !evolution.level) {
+          return `Can evolve into ${SPECIES[evolution.to].name}`;
+        }
+        return "No evolution data unlocked yet";
+      }
+
+      function getMegaSummary(trimon) {
+        const config = getMegaConfig(trimon);
+        if (trimon.mega) {
+          return `Mega Evolved now. Reverts after battle or if defeated.`;
+        }
+        if (!config) {
+          return "No Mega Evolution known";
+        }
+        return `Can Mega Evolve with Key Stone + ${ITEM_DEFS[config.stone].name}`;
+      }
+
+      function getLabApplianceFormId(x, y) {
+        if (x === 3 && y === 3) {
+          return "wash";
+        }
+        if (x === 5 && y === 3) {
+          return "blade";
+        }
+        if (x === 8 && y === 3) {
+          return "frost";
+        }
+        return null;
+      }
+
+      function applyRotorForm(index, formId) {
+        const trimon = game.party[index];
+        const form = ROTOR_FORM_DEFS[formId];
+        if (!trimon || !form || !canUseRotorForms(trimon)) {
+          return;
+        }
+        trimon.form = formId;
+        const result = learnMoveForTrimon(trimon, form.moveId, trimon.level);
+        updatePartyStrip();
+        saveNow();
+        let message = `${trimon.nickname} shifted into ${form.name}.`;
+        if (result === "equipped") {
+          message += ` ${trimon.nickname} learned ${MOVES[form.moveId].name}.`;
+        } else if (result === "stored") {
+          message += ` ${trimon.nickname} learned ${MOVES[form.moveId].name}, and it was stored for swapping.`;
+        }
+        showToast(message, 3);
+      }
+
+      function openRotorFormStation(formId) {
+        const form = ROTOR_FORM_DEFS[formId];
+        if (!form) {
+          return;
+        }
+        const eligible = game.party
+          .map((trimon, index) => ({ trimon, index }))
+          .filter(({ trimon }) => canUseRotorForms(trimon));
+        if (!eligible.length) {
+          showToast(`You need Rotor or Electore in your party to use the ${form.applianceLabel}.`);
+          return;
+        }
+        openChoice(form.applianceLabel, eligible.map(({ trimon, index }) => ({
+          label: `${trimon.nickname} -> ${form.name}`,
+          onSelect: () => applyRotorForm(index, formId)
+        })), true);
+      }
+
+      function getMovePowerText(move) {
+        if (move.minDamage) {
+          return `${move.minDamage}-${move.maxDamage}`;
+        }
+        if (move.effect === "lowerDefense") {
+          return "Defense down";
+        }
+        if (move.effect === "electricTerrain") {
+          return "Terrain";
+        }
+        if (move.effect === "trickRoom") {
+          return "Flip room";
+        }
+        return String(move.baseDamage + (move.bonusPower || 0));
+      }
+
+      function swapTrimonMove(index, slotIndex, moveId) {
+        const trimon = game.party[index];
+        if (!trimon) {
+          return;
+        }
+        trimon.reserveMoves = trimon.reserveMoves || [];
+        const currentMove = trimon.moves[slotIndex] || null;
+        const activeIndex = trimon.moves.findIndex((move) => move.id === moveId);
+        if (activeIndex === slotIndex) {
+          closeChoice();
+          openTrimonInfo(index);
+          return;
+        }
+        if (activeIndex !== -1) {
+          [trimon.moves[slotIndex], trimon.moves[activeIndex]] = [trimon.moves[activeIndex], trimon.moves[slotIndex]];
+        } else {
+          const reserveIndex = trimon.reserveMoves.findIndex((move) => move.id === moveId);
+          if (reserveIndex === -1) {
+            return;
+          }
+          const chosenMove = trimon.reserveMoves.splice(reserveIndex, 1)[0];
+          if (currentMove) {
+            trimon.reserveMoves.push(currentMove);
+          }
+          trimon.moves[slotIndex] = chosenMove;
+        }
+        closeChoice();
+        saveNow();
+        showToast(`${trimon.nickname}'s battle moves were updated.`);
+        openTrimonInfo(index);
+      }
+
+      function openMoveSwap(index, slotIndex) {
+        const trimon = game.party[index];
+        if (!trimon) {
+          return;
+        }
+        const currentMove = trimon.moves[slotIndex];
+        openChoice(`Set move slot ${slotIndex + 1}`, getKnownMoves(trimon).map((move) => ({
+          label: `${move.name} ${getMovePowerText(move)} (${move.type})${currentMove && currentMove.id === move.id ? " [equipped]" : ""}`,
+          disabled: currentMove && currentMove.id === move.id,
+          onSelect: () => swapTrimonMove(index, slotIndex, move.id)
+        })), true);
+      }
+
+      function openTrimonInfo(index) {
+        const trimon = game.party[index];
+        if (!trimon) {
+          return;
+        }
+        const species = SPECIES[trimon.speciesId];
+        const types = getTrimonTypes(trimon).map((type) => `<span class="tag type-${type}">${type}</span>`).join("");
+        const moves = trimon.moves.map((move, slotIndex) => `
+          <div class="move-chip">
+            <span>${move.name} <span class="tag type-${move.type}">${move.type}</span><br><span style="font-size:12px;color:var(--muted);">${move.description || ""}</span></span>
+            <span>${getMovePowerText(move)}</span>
+            <button data-swap-slot="${slotIndex}" class="secondary" style="margin-left:8px;">Swap</button>
+          </div>
+        `).join("");
+        const learnedMoves = getKnownMoves(trimon).map((move) => {
+          const status = trimon.moves.some((entry) => entry.id === move.id) ? "Equipped" : "Stored";
+          return `
+            <div class="move-chip">
+              <span>${move.name} <span class="tag type-${move.type}">${move.type}</span><br><span style="font-size:12px;color:var(--muted);">${move.description || ""}</span></span>
+              <span>${getMovePowerText(move)}<br><span style="font-size:12px;color:var(--muted);">${status}</span></span>
+            </div>
+          `;
+        }).join("");
+        const canEvolveNow = refreshEvolutionAvailability(trimon);
+        const evolveInlineButton = canEvolveNow ? `<button id="evolveBtn" class="good" style="margin-left:8px;">Evolve</button>` : "";
+        const partyStatus = game.summonedSlot === index
+          ? (game.ridingSlot === index ? "Out of ball and being ridden" : "Out of ball")
+          : "Inside Trimon Ball";
+        const formRow = canUseRotorForms(trimon) || trimon.form
+          ? `<div class="stat-row"><span>Form</span><strong>${getTrimonFormName(trimon)}</strong></div>`
+          : "";
+        const statusRow = trimon.status
+          ? `<div class="stat-row"><span>Battle status</span><strong>${trimon.status} (${trimon.statusTurns})</strong></div>`
+          : "";
+        const shinyRow = trimon.shiny
+          ? `<div class="stat-row"><span>Variant</span><strong>Shiny (+2 HP, +1 damage)</strong></div>`
+          : "";
+        showOverlay(`
+          <h2>${getTrimonDisplayName(trimon)}</h2>
+          <div class="tag-list">${types}</div>
+          <div class="stat-row"><span>Species</span><strong>${species.name}</strong></div>
+          ${shinyRow}
+          ${formRow}
+          <div class="stat-row"><span>Level</span><strong>${trimon.level}</strong></div>
+          <div class="stat-row"><span>HP</span><strong>${trimon.currentHp}/${trimon.maxHp}</strong></div>
+          <div class="stat-row"><span>XP to next</span><strong>${Math.max(0, xpNeeded(trimon.level) - trimon.xp)}</strong></div>
+          <div class="stat-row"><span>Party slot</span><strong>${index + 1}</strong></div>
+          <div class="stat-row"><span>Caught order</span><strong>${trimon.caughtOrder || index + 1}</strong></div>
+          <div class="stat-row"><span>Status</span><strong>${partyStatus}</strong></div>
+          ${statusRow}
+          <div class="stat-row"><span>Source</span><strong>${formatTrimonSource(trimon)}</strong></div>
+          <p>${species.role}</p>
+          <p><strong>Evolution:</strong> ${getEvolutionSummary(trimon)}${evolveInlineButton}</p>
+          <p><strong>Mega:</strong> ${getMegaSummary(trimon)}</p>
+          <p><strong>Travel:</strong> ${canRideTrimon(trimon) ? "Can be ridden with R while summoned." : "Cannot be ridden right now."}</p>
+          <h3>Battle Moves</h3>
+          <div class="move-list">${moves}</div>
+          <h3>All Learned Attacks</h3>
+          <div class="move-list">${learnedMoves}</div>
+          <div class="button-grid" style="margin-top:12px;">
+            <button id="closeInfoBtn" class="secondary">Close</button>
+          </div>
+        `);
+        document.getElementById("closeInfoBtn").addEventListener("click", hideOverlay);
+        refs.overlayCard.querySelectorAll("[data-swap-slot]").forEach((button) => {
+          button.addEventListener("click", () => {
+            openMoveSwap(index, Number(button.dataset.swapSlot));
+          });
+        });
+        if (canEvolveNow) {
+          document.getElementById("evolveBtn").addEventListener("click", () => {
+            evolveTrimon(index);
+            hideOverlay();
+          });
+        }
+      }
+
+      function evolveTrimon(index) {
+        const trimon = game.party[index];
+        if (!trimon) {
+          return;
+        }
+        const evolved = evolvePartyTrimon(index, { requireReady: true });
+        if (evolved) {
+          showToast(`${trimon.nickname} evolved.`);
+        }
+      }
+
+      function evolvePartyTrimon(index, { requireReady = false } = {}) {
+        const trimon = game.party[index];
+        const evolution = trimon ? SPECIES[trimon.speciesId].evolution : null;
+        if (!trimon || !evolution || (requireReady && !refreshEvolutionAvailability(trimon))) {
+          return false;
+        }
+        applySpeciesUpgrade(trimon, evolution.to);
+        if (trimon.speciesId === "stormfly") {
+          getKnownMoves(trimon).forEach((move) => {
+            if (move.baseDamage) {
+              move.baseDamage += 3;
+            }
+            if (move.minDamage) {
+              move.minDamage += 3;
+              move.maxDamage += 3;
+            }
+          });
+        }
+        game.pendingEvolutionNotice = game.party.some((entry) => entry.canEvolve);
+        updatePartyStrip();
+        saveNow();
+        return true;
+      }
+
+      function showStarterChoice() {
+        const cards = ["yamon", "rotor", "stormer"].map((id) => {
+          const species = SPECIES[id];
+          const types = species.types.map((type) => `<span class="tag type-${type}">${type}</span>`).join("");
+          const moves = species.startingMoves.map((moveId) => MOVES[moveId].name).join(", ");
+          return `
+            <button class="choice-card" data-starter="${id}">
+              <div class="pixel-avatar" style="--avatar-bg:${species.palette[0]};--avatar-hair:${species.palette[1]};--avatar-coat:${species.palette[2]};--avatar-legs:${species.palette[0]};"></div>
+              <h3>${species.name}</h3>
+              <div class="tag-list">${types}</div>
+              <p>Starts at Level 5 with ${moves}.</p>
+            </button>
+          `;
+        }).join("");
+        showOverlay(`
+          <h2>Choose Your Starter</h2>
+          <p>Each starter begins at Level 5. Pick the Trimon that feels right for your run.</p>
+          <div class="card-grid">${cards}</div>
+        `);
+        refs.overlayCard.querySelectorAll("[data-starter]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const starterId = button.dataset.starter;
+            const starter = createTrimon(starterId, 5, "starter", true);
+            starter.caughtOrder = ++game.partyOrderCounter;
+            game.party = [starter];
+            game.flags.starterChosen = true;
+            game.summonedSlot = null;
+            game.ridingSlot = null;
+            updatePartyStrip();
+            hideOverlay();
+            openDialogue([
+              { speaker: "Professor Vale", text: `${starter.nickname} joins your team at Level 5.` },
+              { speaker: "Professor Vale", text: "The tall grass outside can hide Trimon at many levels. Carry potions, keep your bag stocked, and come back to the TC when you're worn out." }
+            ], () => {
+              saveNow();
+            });
+          });
+        });
+      }
+
+      function interact() {
+        if (overlayLocked || trainerApproach) {
+          return;
+        }
+        if (advanceDialogue()) {
+          return;
+        }
+        if (inChoice()) {
+          return;
+        }
+        if (inBattle()) {
+          if (!choiceState) {
+            openBattleMenu();
+          }
+          return;
+        }
+
+        const facing = getFacingTile();
+        const portal = getFacingPortal() || getAdjacentPortal();
+        if (portal) {
+          const resolvedPortal = game.player.map === "psychicGym" && portal.to === "trail" && game.flags.psychicBadge
+            ? { ...portal, to: "stoneTown", toX: 4, toY: 15 }
+            : portal;
+          if (resolvedPortal.requiresFlag && !game.flags[resolvedPortal.requiresFlag]) {
+            showToast(resolvedPortal.blockedText || "That way is still locked.");
+            return;
+          }
+          game.player.map = resolvedPortal.to;
+          game.player.x = resolvedPortal.toX;
+          game.player.y = resolvedPortal.toY;
+          trainerApproach = null;
+          updateTopbar();
+          return;
+        }
+        const npc = game.mapRuntime[game.player.map].npcs.find((entry) => entry.x === facing.x && entry.y === facing.y);
+        if (npc) {
+          if (npc.trainer && !game.flags[npc.defeatedFlag]) {
+            startTrainerBattle(npc);
+            return;
+          }
+          if (npc.interact) {
+            npc.interact(game);
+            return;
+          }
+          if (npc.dialogue.length) {
+            openDialogue(npc.dialogue);
+            return;
+          }
+        }
+
+        if (game.player.map === "town") {
+          if (isAdjacentToTile(20, 14)) {
+            openTCMenu();
+            return;
+          }
+          if (isAdjacentToTile(24, 11)) {
+            openShop();
+            return;
+          }
+        }
+
+        if (game.player.map === "stoneTown") {
+          if (isAdjacentToTile(3, 6)) {
+            openTCMenu();
+            return;
+          }
+          if (isAdjacentToTile(23, 6)) {
+            openShop();
+            return;
+          }
+        }
+
+        if (game.player.map === "lab") {
+          const formId = getLabApplianceFormId(facing.x, facing.y);
+          if (formId) {
+            openRotorFormStation(formId);
+            return;
+          }
+        }
+
+        showToast("Nothing to interact with.");
+      }
+
+      function searchAction() {
+        if (trainerApproach || overlayLocked || inDialogue() || inChoice() || inBattle()) {
+          return;
+        }
+        const facing = getFacingTile();
+        if (facing.char !== "*" && facing.char !== "r") {
+          showToast("Nothing unusual here.");
+          return;
+        }
+        if (facing.char === "*" || facing.char === "r") {
+          const item = searchResourceNode(facing.char);
+          setTile(game.player.map, facing.x, facing.y, facing.char === "*" ? "=" : ".");
+          saveNow();
+          if (item) {
+            game.inventory[item] = (game.inventory[item] || 0) + 1;
+            showToast(`You found ${ITEM_DEFS[item].name}.`);
+          } else {
+            showToast("The spot crumbled into ordinary dirt.");
+          }
+          return;
+        }
+        showToast("B only searches special sand or rock.");
+      }
+
+      function searchResourceNode(kind) {
+        const roll = Math.random();
+        if (kind === "*") {
+          if (roll < 0.08) {
+            return "stormflyStone";
+          }
+          if (roll < 0.12) {
+            return "yammegnite";
+          }
+          if (roll < 0.30) {
+            return "keyStone";
+          }
+          return null;
+        }
+        if (roll < 0.12) {
+          return "stormflyStone";
+        }
+        if (roll < 0.17) {
+          return "yammegnite";
+        }
+        if (roll < 0.35) {
+          return "keyStone";
+        }
+        return null;
+      }
+
+      function openMainMenu() {
+        if (trainerApproach || overlayLocked || inDialogue() || inChoice()) {
+          return;
+        }
+        if (inBattle()) {
+          openBattleMenu();
+          return;
+        }
+        openChoice("Menu", [
+          { label: "Bag", onSelect: openBagMenu },
+          { label: "Party", onSelect: openPartyOverview },
+          { label: "Save", onSelect: () => { saveNow(); showToast("Game saved."); } },
+          { label: "Title Screen", onSelect: () => { saveNow(); startTitle(); } }
+        ], true);
+      }
+
+      function openBadgeCase() {
+        if (!game) {
+          return;
+        }
+        if (inDialogue() || inChoice() || inBattle()) {
+          return;
+        }
+        if (overlayLocked && overlayMode === "badges") {
+          hideOverlay();
+          return;
+        }
+        if (overlayLocked) {
+          return;
+        }
+        const ownedCount = BADGE_DEFS.filter((badge) => game.flags[badge.flag]).length;
+        const badgeCards = BADGE_DEFS.map((badge) => {
+          const owned = !!game.flags[badge.flag];
+          return `
+            <div style="border:2px solid ${owned ? badge.accent : "#35506c"}; background:${owned ? "rgba(255,216,79,0.14)" : "rgba(34,53,75,0.7)"}; border-radius:14px; padding:12px;">
+              <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+                <div style="width:32px; height:32px; border-radius:50%; border:2px solid ${owned ? badge.accent : "#5b7796"}; background:${owned ? badge.accent : "#22354b"}; color:${owned ? "#22354b" : "#f8efc9"}; font-weight:700; display:flex; align-items:center; justify-content:center;">${owned ? badge.shortName[0] : "?"}</div>
+                <div>
+                  <h2 style="margin:0;">${badge.name}</h2>
+                  <p style="margin:4px 0 0 0;">${owned ? "Owned" : "Not earned yet"}</p>
+                </div>
+              </div>
+              <p style="margin:0;">${owned ? badge.description : "Keep adventuring to earn this badge."}</p>
+            </div>
+          `;
+        }).join("");
+        showOverlay(`
+          <h1>Badge Case</h1>
+          <p>You have ${ownedCount} badge${ownedCount === 1 ? "" : "s"}.</p>
+          <div style="display:grid; gap:12px; margin-top:14px;">${badgeCards}</div>
+          <p style="margin-top:14px;">Press Q, Z, A, Enter, or Escape to close.</p>
+        `, "badges");
+      }
+
+      function openQuickBag() {
+        if (trainerApproach || overlayLocked || inDialogue()) {
+          return;
+        }
+        if (inBattle()) {
+          if (inChoice()) {
+            closeChoice();
+          }
+          openBattleBag();
+          return;
+        }
+        if (inChoice()) {
+          return;
+        }
+        openBagMenu();
+      }
+
+      function openBagMenu() {
+        const items = Object.entries(game.inventory)
+          .filter(([, qty]) => qty > 0)
+          .map(([id, qty]) => ({
+            label: `${ITEM_DEFS[id].name} x${qty}`,
+            onSelect: () => openBagItemUse(id)
+          }));
+        if (!items.length) {
+          showToast("Your bag is empty.");
+          return;
+        }
+        openChoice("Bag", items, true);
+      }
+
+      function openBagItemUse(itemId) {
+        const item = ITEM_DEFS[itemId];
+        if (item.kind === "heal") {
+          openChoice(`Use ${item.name} on`, game.party.map((trimon) => ({
+            label: `${trimon.nickname} ${trimon.currentHp}/${trimon.maxHp}`,
+            onSelect: () => {
+              if (trimon.currentHp >= trimon.maxHp) {
+                showToast(`${trimon.nickname} is already at full HP.`);
+                return;
+              }
+              game.inventory[itemId] -= 1;
+              trimon.currentHp = Math.min(trimon.maxHp, trimon.currentHp + item.amount);
+              showToast(`${trimon.nickname} recovered ${item.amount} HP.`);
+              updatePartyStrip();
+              saveNow();
+            }
+          })), true);
+          return;
+        }
+        if (item.kind === "teach") {
+          const eligible = game.party
+            .map((trimon, index) => ({ trimon, index }))
+            .filter(({ trimon }) => getTrimonTypes(trimon).includes("electric"));
+          if (!eligible.length) {
+            showToast("Only electric-type Trimon can use that manual.");
+            return;
+          }
+          openChoice(`Teach ${MOVES[item.moveId].name} to`, eligible.map(({ trimon, index }) => ({
+            label: `${trimon.nickname} (${getTrimonTypes(trimon).join("/")})`,
+            onSelect: () => {
+              const result = learnMoveForTrimon(game.party[index], item.moveId, game.party[index].level);
+              if (result === "known") {
+                showToast(`${trimon.nickname} already knows ${MOVES[item.moveId].name}.`);
+                return;
+              }
+              const note = result === "stored" ? " It was stored for swapping." : "";
+              showToast(`${trimon.nickname} learned ${MOVES[item.moveId].name}.${note}`);
+              saveNow();
+            }
+          })), true);
+          return;
+        }
+        if (item.kind === "special" && item.stoneType) {
+          openEvolutionStoneUse(itemId);
+          return;
+        }
+        showToast("That item is not used from the overworld yet.");
+      }
+
+      function openEvolutionStoneUse(itemId) {
+        const item = ITEM_DEFS[itemId];
+        const matching = game.party
+          .map((trimon, index) => ({ trimon, index }))
+          .filter(({ trimon }) => getTrimonTypes(trimon).includes(item.stoneType));
+        if (!matching.length) {
+          showToast(`You do not have any ${item.stoneType}-type Trimon.`);
+          return;
+        }
+        openChoice(`Use ${item.name} on`, matching.map(({ trimon, index }) => {
+          const evolution = SPECIES[trimon.speciesId].evolution;
+          const canUseStone = !!evolution;
+          return {
+            label: canUseStone
+              ? `${trimon.nickname} (${getTrimonTypes(trimon).join("/")}) -> ${SPECIES[evolution.to].name}`
+              : `${trimon.nickname} (${getTrimonTypes(trimon).join("/")}) - cannot evolve`,
+            disabled: !canUseStone,
+            onSelect: () => {
+              const beforeName = trimon.nickname;
+              const evolved = evolvePartyTrimon(index, { requireReady: false });
+              if (!evolved) {
+                showToast(`${beforeName} could not evolve.`);
+                return;
+              }
+              game.inventory[itemId] -= 1;
+              showToast(`${beforeName} evolved into ${trimon.nickname} using ${item.name}.`);
+              saveNow();
+            }
+          };
+        }), true);
+      }
+
+      function openPartyOverview() {
+        showOverlay(`
+          <h2>Your Party</h2>
+          <p>Tap a Trimon in the strip below the screen to inspect it or summon it. Extra caught Trimon go to the PC at the TC, where you can swap them into your six active slots.</p>
+          <p>Storage: ${game.storage.length} Trimon</p>
+          <div class="button-grid"><button id="closePartyOverview" class="secondary">Close</button></div>
+        `);
+        document.getElementById("closePartyOverview").addEventListener("click", hideOverlay);
+      }
+
+      function openPCManager(selectedPartyIndex = null) {
+        const selectedName = selectedPartyIndex !== null && game.party[selectedPartyIndex]
+          ? game.party[selectedPartyIndex].nickname
+          : null;
+        const partyCards = Array.from({ length: 6 }, (_, index) => {
+          const trimon = game.party[index];
+          const isSelected = selectedPartyIndex === index;
+          const selectedClass = isSelected ? " good" : "";
+          if (!trimon) {
+            const isOpenSlot = index === game.party.length;
+            return `
+              <button class="choice-card${selectedClass}" data-party-slot="${index}" ${isOpenSlot ? "" : "disabled"}>
+                <h3>Party ${index + 1}</h3>
+                <p>${isOpenSlot ? "Empty slot" : "Unavailable"}</p>
+              </button>
+            `;
+          }
+          return `
+            <button class="choice-card${selectedClass}" data-party-slot="${index}">
+              <h3>${trimon.nickname}</h3>
+              <p>Lv ${trimon.level} • ${trimon.currentHp}/${trimon.maxHp} HP</p>
+            </button>
+          `;
+        }).join("");
+
+        const storageCards = game.storage.length
+          ? game.storage.map((trimon, index) => `
+              <button class="choice-card" data-storage-slot="${index}">
+                <h3>${trimon.nickname}</h3>
+                <p>Lv ${trimon.level} • ${trimon.currentHp}/${trimon.maxHp} HP</p>
+              </button>
+            `).join("")
+          : `<p>No stored Trimon yet. Catch more than six to send extras here.</p>`;
+
+        showOverlay(`
+          <h2>PC Storage</h2>
+          <p>Select an active party slot first, then tap a stored Trimon to swap it in.${selectedName ? ` Selected slot: <strong>${selectedName}</strong>.` : ""}</p>
+          <h3>Active Party</h3>
+          <div class="card-grid">${partyCards}</div>
+          <h3 style="margin-top:14px;">Stored Trimon</h3>
+          <div class="card-grid">${storageCards}</div>
+          <div class="button-grid" style="margin-top:12px;">
+            <button id="closePcBtn" class="secondary">Close</button>
+          </div>
+        `);
+
+        document.getElementById("closePcBtn").addEventListener("click", hideOverlay);
+        refs.overlayCard.querySelectorAll("[data-party-slot]").forEach((button) => {
+          button.addEventListener("click", () => {
+            openPCManager(Number(button.dataset.partySlot));
+          });
+        });
+        refs.overlayCard.querySelectorAll("[data-storage-slot]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const storageIndex = Number(button.dataset.storageSlot);
+            if (selectedPartyIndex === null) {
+              showToast("Choose a party slot first.");
+              return;
+            }
+            movePcTrimon(selectedPartyIndex, storageIndex);
+          });
+        });
+      }
+
+      function movePcTrimon(partyIndex, storageIndex) {
+        const stored = game.storage[storageIndex];
+        if (!stored) {
+          return;
+        }
+
+        if (partyIndex < game.party.length) {
+          const outgoing = game.party[partyIndex];
+          game.party[partyIndex] = stored;
+          game.storage[storageIndex] = outgoing;
+          refreshTrimonHealth(game.party[partyIndex], true, false);
+          refreshTrimonHealth(game.storage[storageIndex], false, false);
+        } else if (partyIndex === game.party.length && game.party.length < 6) {
+          game.party.push(stored);
+          game.storage.splice(storageIndex, 1);
+          refreshTrimonHealth(game.party[partyIndex], true, false);
+        } else {
+          showToast("That party slot is not available.");
+          return;
+        }
+
+        if (game.summonedSlot !== null && game.summonedSlot >= game.party.length) {
+          game.summonedSlot = null;
+        }
+        if (game.ridingSlot !== null && game.ridingSlot >= game.party.length) {
+          game.ridingSlot = null;
+        }
+        updatePartyStrip();
+        saveNow();
+        showToast(`${stored.nickname} moved into your active party.`);
+        openPCManager(null);
+      }
+
+      function highestLivingParty() {
+        return game.party.find((trimon) => trimon.currentHp > 0);
+      }
+
+      function pressAction(action) {
+        if (action === "interact" || action === "confirm") {
+          interact();
+        } else if (action === "search") {
+          searchAction();
+        } else if (action === "menu") {
+          openMainMenu();
+        }
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, refs.canvas.width, refs.canvas.height);
+        if (game && game.battle) {
+          renderBattleScene();
+        } else if (game && game.player) {
+          renderWorldScene();
+        } else {
+          renderFallbackTitle();
+        }
+        renderVisualEffect();
+      }
+
+      function renderFallbackTitle() {
+        ctx.fillStyle = "#22354b";
+        ctx.fillRect(0, 0, refs.canvas.width, refs.canvas.height);
+        ctx.fillStyle = "#f8efc9";
+        ctx.font = "24px sans-serif";
+        ctx.fillText("Trimon", 110, 120);
+      }
+
+      function getViewportOrigin() {
+        const grid = runtimeMap().grid;
+        const mapWidth = grid[0].length;
+        const mapHeight = grid.length;
+        let startX = game.player.x - Math.floor(VIEW_W / 2);
+        let startY = game.player.y - Math.floor(VIEW_H / 2);
+        startX = clamp(startX, 0, Math.max(0, mapWidth - VIEW_W));
+        startY = clamp(startY, 0, Math.max(0, mapHeight - VIEW_H));
+        return { startX, startY };
+      }
+
+      function getPlayerScreenPosition() {
+        const { startX, startY } = getViewportOrigin();
+        return {
+          x: (game.player.x - startX) * TILE,
+          y: (game.player.y - startY) * TILE
+        };
+      }
+
+      function renderWorldScene() {
+        const grid = runtimeMap().grid;
+        const { startX, startY } = getViewportOrigin();
+
+        for (let y = 0; y < VIEW_H; y += 1) {
+          for (let x = 0; x < VIEW_W; x += 1) {
+            const tileX = startX + x;
+            const tileY = startY + y;
+            const tile = grid[tileY] && grid[tileY][tileX] ? grid[tileY][tileX] : ".";
+            drawTile(tile, x * TILE, y * TILE);
+          }
+        }
+
+        runtimeMap().npcs.forEach((npc) => {
+          if (npc.defeatedFlag && game.flags[npc.defeatedFlag]) {
+            return;
+          }
+          const dx = npc.x - startX;
+          const dy = npc.y - startY;
+          if (dx < 0 || dy < 0 || dx >= VIEW_W || dy >= VIEW_H) {
+            return;
+          }
+          drawCharacter(dx * TILE, dy * TILE, npc.color, "#1b1010");
+        });
+
+        if (game.summonedSlot !== null) {
+          const follower = game.party[game.summonedSlot];
+          if (follower && game.ridingSlot === null) {
+            const fx = game.player.x - startX - 1;
+            const fy = game.player.y - startY;
+            if (fx >= 0 && fy >= 0 && fx < VIEW_W && fy < VIEW_H) {
+              drawTrimonSprite(follower, fx * TILE, fy * TILE);
+            }
+          }
+        }
+
+        const character = CHARACTERS.find((entry) => entry.id === game.player.characterId) || CHARACTERS[0];
+        const { x: px, y: py } = getPlayerScreenPosition();
+        if (game.ridingSlot !== null) {
+          const mount = game.party[game.ridingSlot];
+          if (mount) {
+            drawTrimonSprite(mount, px - 6, py + 2);
+          }
+        }
+        drawCharacter(px, py, character.coat, character.hair);
+
+        ctx.fillStyle = "rgba(10, 18, 28, 0.74)";
+        ctx.fillRect(4, 4, 122, 30);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.strokeRect(4, 4, 122, 30);
+        ctx.fillStyle = "#f7f4df";
+        ctx.font = "10px sans-serif";
+        ctx.fillText(currentMap().name, 10, 16);
+        ctx.fillStyle = "#c9d3de";
+        const rideHint = game.ridingSlot !== null ? "R to hop off" : (game.flags.starterChosen ? "Explore the route" : "Head to the lab");
+        ctx.fillText(rideHint, 10, 29);
+      }
+
+      function renderBattleScene() {
+        const foe = currentFoe();
+        const player = currentPlayerTrimon();
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, refs.canvas.height);
+        gradient.addColorStop(0, "#4d7ab7");
+        gradient.addColorStop(0.52, "#85c978");
+        gradient.addColorStop(1, "#d7bb89");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, refs.canvas.width, refs.canvas.height);
+
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.beginPath();
+        ctx.ellipse(90, 150, 64, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(240, 86, 54, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawTrimonSprite(player, 64, 112, true);
+        drawTrimonSprite(foe, 214, 50);
+        drawBattleHud(player, foe);
+      }
+
+      function renderVisualEffect() {
+        if (!visualEffect) {
+          return;
+        }
+        const t = Math.min(1, visualEffect.progress / visualEffect.duration);
+        let x = 160;
+        let y = 120;
+        if (visualEffect.mode === "world" && game && game.player) {
+          const { x: px, y: py } = getPlayerScreenPosition();
+          const startX = px + 12;
+          const startY = py + 7;
+          const endX = px - 8;
+          const endY = py + 10;
+          if (visualEffect.type === "ballRelease") {
+            x = startX + (endX - startX) * t;
+            y = startY + (endY - startY) * t - Math.sin(t * Math.PI) * 18;
+          } else if (visualEffect.type === "ballRecall") {
+            x = endX + (startX - endX) * t;
+            y = endY + (startY - endY) * t - Math.sin(t * Math.PI) * 12;
+          } else {
+            x = px;
+            y = py + 8;
+          }
+        } else if (visualEffect.target === "foe") {
+          x = 246;
+          y = 72;
+        } else if (visualEffect.target === "player") {
+          x = 90;
+          y = 142;
+        }
+
+        if (visualEffect.type === "captureShake") {
+          const shakeCount = visualEffect.shakes || 1;
+          const swing = Math.sin(t * Math.PI * 2 * shakeCount) * 7 * (1 - t * 0.35);
+          x += swing;
+        }
+
+        const radius = visualEffect.type === "ballThrow"
+          ? 3 + t * 8
+          : (visualEffect.type === "ballRelease" || visualEffect.type === "ballRecall")
+            ? 5
+            : Math.max(2, 10 - t * 6);
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.18, 1 - t);
+        ctx.fillStyle = "#f6f0e2";
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#1b2128";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - radius, y);
+        ctx.lineTo(x + radius, y);
+        ctx.stroke();
+        ctx.fillStyle = "#f0cf47";
+        ctx.beginPath();
+        ctx.arc(x, y - (radius * 0.18), radius, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#f7f1df";
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.5, radius * 0.28), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBattleHud(player, foe) {
+        drawHudCard(14, 14, foe.nickname, foe.level, foe.currentHp, foe.maxHp, getTrimonTypes(foe), foe.status);
+        drawHudCard(176, 148, player.nickname, player.level, player.currentHp, player.maxHp, getTrimonTypes(player), player.status);
+        if (game.battle.terrainElectricTurns > 0) {
+          ctx.fillStyle = "rgba(242, 220, 111, 0.92)";
+          ctx.fillRect(4, 218, 150, 18);
+          ctx.fillStyle = "#1f2630";
+          ctx.font = "10px sans-serif";
+          ctx.fillText(`Electric Terrain ${game.battle.terrainElectricTurns}`, 10, 230);
+        }
+        if (game.battle.trickRoomTurns > 0 || game.battle.trickRoomPenaltyTurns > 0) {
+          ctx.fillStyle = "rgba(198, 140, 255, 0.92)";
+          ctx.fillRect(160, 218, 156, 18);
+          ctx.fillStyle = "#1f2630";
+          ctx.font = "10px sans-serif";
+          if (game.battle.trickRoomTurns > 0) {
+            ctx.fillText(`Trick Room ${game.battle.trickRoomSide} ${game.battle.trickRoomTurns}`, 166, 230);
+          } else {
+            ctx.fillText(`Dulled Attacks ${game.battle.trickRoomPenaltySide} ${game.battle.trickRoomPenaltyTurns}`, 166, 230);
+          }
+        }
+      }
+
+      function drawHudCard(x, y, name, level, hp, maxHp, types, status = null) {
+        ctx.fillStyle = "rgba(7, 14, 23, 0.88)";
+        ctx.fillRect(x, y, 130, 44);
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        ctx.strokeRect(x, y, 130, 44);
+        ctx.fillStyle = "#f7f0d8";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(name, x + 6, y + 13);
+        ctx.fillText(`Lv ${level}`, x + 95, y + 13);
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        ctx.fillRect(x + 6, y + 19, 118, 10);
+        const width = maxHp > 0 ? Math.round((hp / maxHp) * 118) : 0;
+        ctx.fillStyle = hp / maxHp < 0.3 ? "#d7564e" : hp / maxHp < 0.6 ? "#f0c44c" : "#79c366";
+        ctx.fillRect(x + 6, y + 19, width, 10);
+        ctx.fillStyle = "#cad4de";
+        ctx.fillText(`${hp}/${maxHp} HP`, x + 6, y + 38);
+        if (status === "paralyzed") {
+          ctx.fillStyle = "#f6dd66";
+          ctx.fillText("PAR", x + 92, y + 38);
+        }
+        types.forEach((type, index) => {
+          ctx.fillStyle = TYPE_COLORS[type] || "#d2d6de";
+          ctx.fillRect(x + 74 + index * 18, y + 31, 14, 8);
+        });
+      }
+
+      function drawTile(tile, x, y) {
+        switch (tile) {
+          case "#":
+            ctx.fillStyle = "#2c5a34";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#427b45";
+            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            ctx.fillStyle = "#1f3e23";
+            ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+            break;
+          case ".":
+            ctx.fillStyle = "#7dc16d";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#91d07b";
+            ctx.fillRect(x, y + 8, TILE, 8);
+            break;
+          case "\"":
+            ctx.fillStyle = "#6cb45f";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#84d272";
+            for (let i = 0; i < 5; i += 1) {
+              ctx.fillRect(x + 2 + i * 3, y + 4 + (i % 2), 2, 8);
+            }
+            break;
+          case ":":
+            ctx.fillStyle = "#c79d67";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#b98c56";
+            ctx.fillRect(x, y + 10, TILE, 6);
+            break;
+          case "=":
+          case "*":
+            ctx.fillStyle = "#e8d5a1";
+            ctx.fillRect(x, y, TILE, TILE);
+            if (tile === "*") {
+              ctx.fillStyle = "#d1b27a";
+              ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+              ctx.fillStyle = "#201814";
+              ctx.fillRect(x + 3, y + 4, 1, 1);
+              ctx.fillRect(x + 6, y + 6, 1, 1);
+              ctx.fillRect(x + 9, y + 3, 1, 1);
+              ctx.fillRect(x + 11, y + 8, 1, 1);
+              ctx.fillRect(x + 5, y + 10, 1, 1);
+              ctx.fillRect(x + 12, y + 12, 1, 1);
+            } else {
+              ctx.fillStyle = "#d6bf85";
+              ctx.fillRect(x + 3, y + 4, 10, 6);
+            }
+            break;
+          case "~":
+            ctx.fillStyle = "#4e9fcd";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#8fd2ee";
+            ctx.fillRect(x, y + 2, TILE, 3);
+            ctx.fillRect(x, y + 9, TILE, 2);
+            break;
+          case "h":
+            ctx.fillStyle = "#aa5f4f";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#d49d67";
+            ctx.fillRect(x + 2, y + 6, TILE - 4, TILE - 6);
+            break;
+          case "l":
+            ctx.fillStyle = "#6e8ab8";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#cfe4f9";
+            ctx.fillRect(x + 2, y + 6, TILE - 4, TILE - 6);
+            break;
+          case "c":
+            ctx.fillStyle = "#d55f62";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#f0e7d5";
+            ctx.fillRect(x + 2, y + 6, TILE - 4, TILE - 6);
+            break;
+          case "m":
+            ctx.fillStyle = "#4b7d68";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#f2e6c9";
+            ctx.fillRect(x + 2, y + 6, TILE - 4, TILE - 6);
+            break;
+          case "d":
+            ctx.fillStyle = "#8c6946";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#d0b382";
+            ctx.fillRect(x + 4, y + 3, 8, 13);
+            break;
+          case "k":
+            ctx.fillStyle = "#2f3a46";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#5a6674";
+            ctx.fillRect(x, y, 3, TILE);
+            ctx.fillRect(x + TILE - 3, y, 3, TILE);
+            ctx.fillStyle = "#14181f";
+            ctx.beginPath();
+            ctx.ellipse(x + 8, y + 9, 5, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          case "o":
+            ctx.fillStyle = "#6cba66";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#2a1e14";
+            ctx.beginPath();
+            ctx.ellipse(x + 8, y + 9, 5, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#111";
+            ctx.fillRect(x + 6, y + 8, 4, 2);
+            break;
+          case "r":
+            ctx.fillStyle = "#68808f";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#96aebb";
+            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            break;
+          case "W":
+            ctx.fillStyle = "#735b44";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#8c7055";
+            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            break;
+          case "b":
+            ctx.fillStyle = "#bb4f5d";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#f4d5d9";
+            ctx.fillRect(x + 2, y + 3, TILE - 4, TILE - 6);
+            break;
+          case "t":
+            ctx.fillStyle = "#6c5239";
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#b68f5d";
+            ctx.fillRect(x + 2, y + 3, TILE - 4, TILE - 4);
+            break;
+          default:
+            ctx.fillStyle = "#c8b08f";
+            ctx.fillRect(x, y, TILE, TILE);
+        }
+      }
+
+      function drawCharacter(x, y, coatColor, hairColor) {
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.fillRect(x + 4, y + 13, 8, 2);
+        ctx.fillStyle = hairColor;
+        ctx.fillRect(x + 4, y + 1, 8, 4);
+        ctx.fillStyle = "#f5d5b5";
+        ctx.fillRect(x + 5, y + 4, 6, 4);
+        ctx.fillStyle = coatColor;
+        ctx.fillRect(x + 4, y + 8, 8, 5);
+        ctx.fillStyle = "#1a1c24";
+        ctx.fillRect(x + 4, y + 13, 3, 3);
+        ctx.fillRect(x + 9, y + 13, 3, 3);
+      }
+
+      function drawTrimonSprite(trimon, x, y, back = false) {
+        const [main, accent, glow] = getTrimonPalette(trimon);
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.fillRect(x + 6, y + 26, 20, 4);
+        ctx.fillStyle = main;
+        if (trimon.speciesId === "yamon" || trimon.speciesId === "yameg") {
+          ctx.fillRect(x + 10, y + 6, 12, 16);
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + 11, y + 7, 10, 12);
+          ctx.fillStyle = glow;
+          ctx.fillRect(x + 13, y + 11, 2, 2);
+          ctx.fillRect(x + 17, y + 11, 2, 2);
+        } else if (trimon.speciesId === "rotor" || trimon.speciesId === "electore") {
+          ctx.fillRect(x + 8, y + 10, 16, 10);
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + 6, y + 12, 4, 4);
+          ctx.fillRect(x + 22, y + 12, 4, 4);
+          ctx.fillStyle = glow;
+          ctx.fillRect(x + 12, y + 8, 8, 2);
+        } else if (trimon.speciesId === "stormer" || trimon.speciesId === "stormfly" || trimon.speciesId === "megaStormfly") {
+          ctx.fillRect(x + 10, y + 8, 12, 14);
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + 6, y + 10, 5, 9);
+          ctx.fillRect(x + 21, y + 10, 5, 9);
+          ctx.fillStyle = glow;
+          ctx.fillRect(x + 18, y + 4, 4, 10);
+          ctx.fillStyle = main;
+          ctx.fillRect(x + 22, y + 18, 8, 3);
+        } else if (trimon.speciesId === "sparker" || trimon.speciesId === "sparktic") {
+          ctx.fillRect(x + 10, y + 10, 12, 10);
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + 7, y + 7, 5, 6);
+          ctx.fillRect(x + 20, y + 7, 5, 6);
+          ctx.fillStyle = glow;
+          ctx.fillRect(x + 24, y + 12, 4, 2);
+        } else {
+          ctx.fillStyle = main;
+          ctx.fillRect(x + 8, y + 8, 16, 14);
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + 12, y + 4, 8, 6);
+        }
+        if (back) {
+          ctx.strokeStyle = "rgba(255,255,255,0.18)";
+          ctx.strokeRect(x + 8, y + 8, 16, 14);
+        }
+        if (trimon.shiny) {
+          ctx.fillStyle = "#fff5bd";
+          ctx.fillRect(x + 4, y + 4, 2, 2);
+          ctx.fillRect(x + 27, y + 6, 2, 2);
+          ctx.fillRect(x + 24, y + 2, 1, 4);
+          ctx.fillRect(x + 23, y + 3, 3, 1);
+        }
+      }
+
+      function update(dt) {
+        scheduleMusicIfNeeded();
+        if (visualEffect) {
+          visualEffect.progress += dt;
+          if (visualEffect.progress >= visualEffect.duration) {
+            visualEffect = null;
+          }
+        }
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) {
+            hideToast();
+          }
+        }
+        if (digitBufferTimer > 0) {
+          digitBufferTimer -= dt;
+          if (digitBufferTimer <= 0) {
+            if (digitBuffer === "1") {
+              summonTrimon(0);
+            }
+            digitBuffer = "";
+          }
+        }
+        if (!game || !game.player) {
+          return;
+        }
+        if (moveCooldown > 0) {
+          moveCooldown -= dt;
+        }
+        updateTrainerApproach(dt);
+        if (!overlayLocked && !inDialogue() && !inChoice() && !inBattle() && moveCooldown <= 0 && pressedDirections.length) {
+          tryMove(pressedDirections[pressedDirections.length - 1]);
+        }
+      }
+
+      function loop(timestamp) {
+        if (!previousTimestamp) {
+          previousTimestamp = timestamp;
+        }
+        const dt = Math.min(0.05, (timestamp - previousTimestamp) / 1000);
+        previousTimestamp = timestamp;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function handleDigitKey(key) {
+        if (!game || overlayLocked || inDialogue() || inChoice() || inBattle()) {
+          return;
+        }
+        if (digitBuffer === "1") {
+          if (key === "0") {
+            openTrimonInfo(3);
+            digitBuffer = "";
+            digitBufferTimer = 0;
+            return;
+          }
+          if (key === "1") {
+            openTrimonInfo(4);
+            digitBuffer = "";
+            digitBufferTimer = 0;
+            return;
+          }
+          if (key === "2") {
+            openTrimonInfo(5);
+            digitBuffer = "";
+            digitBufferTimer = 0;
+            return;
+          }
+          summonTrimon(0);
+          digitBuffer = "";
+          digitBufferTimer = 0;
+        }
+        if (["2", "3", "4", "5", "6"].includes(key)) {
+          summonTrimon(Number(key) - 1);
+          return;
+        }
+        if (["7", "8", "9"].includes(key)) {
+          openTrimonInfo(Number(key) - 7);
+          return;
+        }
+        if (key === "1") {
+          digitBuffer = "1";
+          digitBufferTimer = 0.35;
+          return;
+        }
+      }
+
+      document.addEventListener("keydown", (event) => {
+        unlockMusicOnGesture();
+        if (event.repeat) {
+          return;
+        }
+        if (event.key === "ArrowUp") {
+          pressedDirections.push("up");
+        } else if (event.key === "ArrowDown") {
+          pressedDirections.push("down");
+        } else if (event.key === "ArrowLeft") {
+          pressedDirections.push("left");
+        } else if (event.key === "ArrowRight") {
+          pressedDirections.push("right");
+        } else if (overlayLocked && overlayMode === "badges" && (event.key === "a" || event.key === "A" || event.key === "z" || event.key === "Z" || event.key === "Enter")) {
+          hideOverlay();
+        } else if (event.key === "a" || event.key === "A" || event.key === "z" || event.key === "Z" || event.key === "Enter") {
+          pressAction("interact");
+        } else if (event.key === "x" || event.key === "X" || event.key === "b" || event.key === "B") {
+          pressAction("search");
+        } else if (event.key === "q" || event.key === "Q") {
+          openBadgeCase();
+        } else if (event.key === "s" || event.key === "S") {
+          openQuickBag();
+        } else if (event.key === "r" || event.key === "R") {
+          toggleRide();
+        } else if (event.key === "m" || event.key === "M") {
+          triggerMegaEvolution();
+        } else if (event.key === "Escape") {
+          handleEscape();
+        } else if (/^\d$/.test(event.key)) {
+          handleDigitKey(event.key);
+        }
+      });
+
+      document.addEventListener("keyup", (event) => {
+        if (event.key === "ArrowUp") {
+          pressedDirections = pressedDirections.filter((dir) => dir !== "up");
+        } else if (event.key === "ArrowDown") {
+          pressedDirections = pressedDirections.filter((dir) => dir !== "down");
+        } else if (event.key === "ArrowLeft") {
+          pressedDirections = pressedDirections.filter((dir) => dir !== "left");
+        } else if (event.key === "ArrowRight") {
+          pressedDirections = pressedDirections.filter((dir) => dir !== "right");
+        }
+      });
+
+      refs.dialogueBox.addEventListener("click", () => {
+        unlockMusicOnGesture();
+        advanceDialogue();
+      });
+      document.querySelectorAll("[data-hold]").forEach((button) => {
+        const direction = button.dataset.hold;
+        const down = () => {
+          unlockMusicOnGesture();
+          if (!pressedDirections.includes(direction)) {
+            pressedDirections.push(direction);
+          }
+        };
+        const up = () => {
+          pressedDirections = pressedDirections.filter((dir) => dir !== direction);
+        };
+        button.addEventListener("pointerdown", down);
+        button.addEventListener("pointerup", up);
+        button.addEventListener("pointerleave", up);
+        button.addEventListener("pointercancel", up);
+      });
+
+      document.querySelectorAll("[data-action]").forEach((button) => {
+        button.addEventListener("click", () => {
+          unlockMusicOnGesture();
+          pressAction(button.dataset.action);
+        });
+      });
+
+      refs.musicToggle.addEventListener("click", toggleMusic);
+
+      game = createNewGame();
+      updateMusicButton();
+      updateTopbar();
+      updatePartyStrip();
+      startTitle();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
